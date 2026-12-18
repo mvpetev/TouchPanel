@@ -36,7 +36,11 @@ sealed class PanelForm : Form
     bool gamingMode;
     string lastFpsStatus;
     // The game seen last; kept while its process runs, so its screen stays up during alt-tab.
-    (int pid, string name, string desc, string profile, DateTime started)? game;
+    // certain = a game profile or an exe in a game folder; "fullscreen" alone only switches the screen, it isn't logged as a session
+    (int pid, string name, string desc, string profile, DateTime started, bool certain)? game;
+    // Fullscreen programs that are never games (capture overlays, photo and video viewers, slideshows).
+    static readonly HashSet<string> NeverGames = new(StringComparer.OrdinalIgnoreCase)
+        { "SnippingTool", "ScreenSketch", "Microsoft.Photos", "Photos", "Video.UI", "Microsoft.Media.Player", "POWERPNT", "PowerPoint", "mspaint", "Clipchamp" };
     Profiles.Profile current;                    // profile of the app in front (null: none)
     IntPtr foregroundWindow;
     int foregroundPid;
@@ -274,7 +278,8 @@ sealed class PanelForm : Form
             var def = AudioControl.DefaultPlayback();
             RefreshOwnPids();
             var sys = stats.Read();
-            try { sessions.Tick(game?.pid ?? 0, game?.name, game?.desc, game != null && fps != null ? fps.Numbers(game.Value.pid) : null, SystemStats.HwinfoValues()); }
+            var logged = game is { certain: true } ? game : null;
+            try { sessions.Tick(logged?.pid ?? 0, logged?.name, logged?.desc, logged != null && fps != null ? fps.Numbers(logged.Value.pid) : null, SystemStats.HwinfoValues()); }
             catch (Exception ex) { Program.Log("sessions: " + ex.Message); }
 
             // Which screen: the app in front if it has its own profile, else a running game, else the home screen.
@@ -440,7 +445,7 @@ sealed class PanelForm : Form
         string title = desktop ? "" : Native.WindowText(h);
         var profile = desktop ? null : profiles.Match(name, path, title);
         // Windows' own parts are never games, even fullscreen (the lock screen is): the shell list, and anything in C:\Windows.
-        bool systemPart = UsageTracker.IsShellPart(name) ||
+        bool systemPart = UsageTracker.IsShellPart(name) || NeverGames.Contains(name) ||
             (path != null && path.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows), StringComparison.OrdinalIgnoreCase));
         bool notGame = systemPart || config.NotGames.Any(n => n.Equals(name, StringComparison.OrdinalIgnoreCase)) || (profile != null && profile.Kind != "game");
         bool inGameFolder = path != null && config.GameFolders.Any(f => path.Contains(f, StringComparison.OrdinalIgnoreCase));
@@ -451,7 +456,7 @@ sealed class PanelForm : Form
         {
             DateTime started = DateTime.Now;
             try { started = Process.GetProcessById((int)pid).StartTime; } catch { }
-            game = ((int)pid, name, profile?.Name ?? desc, profile?.Id, started);
+            game = ((int)pid, name, profile?.Name ?? desc, profile?.Id, started, profile?.Kind == "game" || inGameFolder);
         }
         if (game != null && !Alive(game.Value.pid)) game = null;
 
@@ -539,6 +544,7 @@ sealed class PanelForm : Form
                 case "log": Program.Log("page: " + r.GetProperty("msg").GetString()); break;
                 case "touch": touchCursor?.PageTouch(r.GetProperty("down").GetBoolean()); break;
                 case "autoGaming": SetAuto(!auto.Enabled); break;
+                case "healthSeen": health.MarkSeen(); Program.Log("status: warnings marked as seen"); break;
                 case "mixer": mixerOpen = r.GetProperty("open").GetBoolean(); break;
                 case "appVolume": AudioControl.SetAppVolume(r.GetProperty("key").GetString(), (float)(r.GetProperty("value").GetDouble() / 100)); break;
                 case "appMute": AudioControl.ToggleAppMute(r.GetProperty("key").GetString()); break;

@@ -1,4 +1,4 @@
-﻿# Start-HWiNFO.ps1 (part of TouchPanel) - starts HWiNFO64 and minimises its sensors window. Run at logon by the
+﻿# Start-HWiNFO.ps1 (part of TouchPanel) - starts HWiNFO64 minimised to the tray. Run at logon by the
 # scheduled task the TouchPanel setup creates ("TouchPanel HWiNFO"); HWiNFO keeps reporting to TouchPanel while minimised.
 # HWiNFO64.EXE has uiAccess="true" in its manifest, so Task Scheduler can't start it directly (0x800702E4, "elevation
 # required"): it is started here through ShellExecute (Start-Process).
@@ -18,15 +18,16 @@ public static class HwWin {
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
-    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
-    // Minimises HWiNFO's visible, not yet minimised sensors window(s). Returns how many it minimised.
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+    // Asks HWiNFO to minimise its visible sensors window itself (the same as its minimise button): HWiNFO then hides it
+    // and keeps only its icon in the notification area (tray), so there is no taskbar button. Returns how many.
     public static int MinimiseSensors(uint pid) {
         int n = 0;
         EnumWindows((h, l) => {
             uint p; GetWindowThreadProcessId(h, out p);
             if (p == pid && IsWindowVisible(h) && !IsIconic(h)) {
                 var sb = new StringBuilder(512); GetWindowText(h, sb, sb.Capacity);
-                if (sb.ToString().IndexOf("Sensor", StringComparison.OrdinalIgnoreCase) >= 0) { ShowWindow(h, 6); n++; }   // 6 = SW_MINIMIZE
+                if (sb.ToString().IndexOf("Sensor", StringComparison.OrdinalIgnoreCase) >= 0) { PostMessage(h, 0x0112, (IntPtr)0xF020, IntPtr.Zero); n++; }   // WM_SYSCOMMAND, SC_MINIMIZE
             }
             return true;
         }, IntPtr.Zero);

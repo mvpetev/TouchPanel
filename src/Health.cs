@@ -10,12 +10,26 @@ sealed class Health
 {
     readonly string runsDir;
     DateTime eventsAt = DateTime.MinValue, testAt = DateTime.MinValue;
-    int whea, gpuResets;
-    List<DateTime> restarts = new();
+    int whea, gpuResets, wheaNew, gpuResetsNew;
+    List<DateTime> restarts = new(), restartsNew = new();
+    // "Mark as seen" in the status sheet: problems up to this time no longer colour the chip (the history stays).
+    readonly string seenFile = Path.Combine(Program.DataDir, "health-seen.txt");
+    DateTime? seenAt;
     DateTime? wuPausedUntil;
     string test;
 
-    public Health(string burnInRunsDir) { runsDir = burnInRunsDir; }
+    public Health(string burnInRunsDir)
+    {
+        runsDir = burnInRunsDir;
+        try { if (File.Exists(seenFile) && DateTime.TryParse(File.ReadAllText(seenFile).Trim(), null, System.Globalization.DateTimeStyles.RoundtripKind, out var t)) seenAt = t; } catch { }
+    }
+
+    public void MarkSeen()
+    {
+        seenAt = DateTime.Now;
+        try { Directory.CreateDirectory(Program.DataDir); File.WriteAllText(seenFile, seenAt.Value.ToString("o")); } catch { }
+        eventsAt = DateTime.MinValue;                     // recount at the next update
+    }
 
     public static DateTime BootTime => DateTime.Now - TimeSpan.FromMilliseconds(Environment.TickCount64);
 
@@ -50,6 +64,9 @@ sealed class Health
             eventsAt = now;
             (whea, gpuResets) = CountSince(BootTime);
             restarts = UnexpectedRestartsSince(now.AddDays(-7)).OrderByDescending(t => t).ToList();
+            // what came after "Mark as seen" (or since Windows started, whichever is later)
+            (wheaNew, gpuResetsNew) = seenAt is DateTime s && s > BootTime ? CountSince(s) : (whea, gpuResets);
+            restartsNew = restarts.Where(t => seenAt == null || t > seenAt).ToList();
             wuPausedUntil = WindowsUpdatePause();
         }
         if ((now - testAt).TotalSeconds >= 10) { testAt = now; test = BurnInStatus(); }
@@ -66,6 +83,11 @@ sealed class Health
             wuDaysLeft = wuPausedUntil is DateTime d ? Math.Round((d - now).TotalDays, 1) : (double?)null,
             test,
             testConfigured = !string.IsNullOrWhiteSpace(runsDir),
+            wheaNew, gpuResetsNew,
+            restartsNewCount = restartsNew.Count,
+            lastNewRestartHoursAgo = restartsNew.Count > 0 ? Math.Round((now - restartsNew[0]).TotalHours, 1) : (double?)null,
+            lastNewRestartShort = restartsNew.Count > 0 ? restartsNew[0].ToString(restartsNew[0].Date == now.Date ? "HH:mm" : "ddd HH:mm") : null,
+            seenAt = seenAt?.ToString("ddd d MMM HH:mm"),
         };
     }
 

@@ -771,9 +771,10 @@ function figs(box, items, title) {
 
 function healthLevel(h) {
   if (!h) return ['Status', ''];
-  if (h.restartsCount > 0 && h.lastRestartHoursAgo != null && h.lastRestartHoursAgo < 24) return ['Unexpected restart ' + h.lastRestartShort, 'bad'];
-  if (h.whea > 0) return ['WHEA errors · ' + h.whea, 'warn'];
-  if (h.gpuResets > 0) return ['GPU driver resets · ' + h.gpuResets, 'warn'];
+  // only what came after "Mark as seen" colours the chip; the sheet keeps the whole history
+  if (h.restartsNewCount > 0 && h.lastNewRestartHoursAgo != null && h.lastNewRestartHoursAgo < 24) return ['Unexpected restart ' + h.lastNewRestartShort, 'bad'];
+  if (h.wheaNew > 0) return ['WHEA errors · ' + h.wheaNew, 'warn'];
+  if (h.gpuResetsNew > 0) return ['GPU driver resets · ' + h.gpuResetsNew, 'warn'];
   return ['Stable · up ' + hm(h.upSec), 'ok'];
 }
 
@@ -792,6 +793,7 @@ $('healthChip').addEventListener('click', () => { $('healthSheet').hidden = fals
 $('hsClose').addEventListener('click', () => $('healthSheet').hidden = true);
 $('healthSheet').addEventListener('click', e => { if (e.target === $('healthSheet')) $('healthSheet').hidden = true; });
 $('autoBtn').addEventListener('click', () => send({ cmd: 'autoGaming' }));
+$('seenBtn').addEventListener('click', () => { send({ cmd: 'healthSeen' }); toast('Warnings marked as seen: the chip turns green until something new happens'); });
 $('lastGame').addEventListener('click', () => $('healthChip').click());
 
 function cellEl(label, value, note, lvl) {
@@ -808,8 +810,8 @@ function renderHealthSheet(s) {
     ['Uptime', hm(h.upSec), 'since ' + (h.boot || '-'), 'ok'],
     ['Hardware errors', String(h.whea ?? '-'), 'WHEA since Windows started', h.whea > 0 ? 'warn' : 'ok'],
     ['GPU driver resets', String(h.gpuResets ?? '-'), 'since Windows started', h.gpuResets > 0 ? 'warn' : 'ok'],
-    ['Unexpected restarts', String(h.restartsCount ?? '-'), h.restartsCount ? 'last: ' + h.restarts[0] : 'none in the last 7 days',
-      h.restartsCount ? (h.lastRestartHoursAgo < 24 ? 'bad' : 'warn') : 'ok'],
+    ['Unexpected restarts', String(h.restartsCount ?? '-'), h.restartsCount ? 'last: ' + h.restarts[0] + (h.restartsNewCount ? '' : ' · seen') : 'none in the last 7 days',
+      h.restartsNewCount ? (h.lastNewRestartHoursAgo < 24 ? 'bad' : 'warn') : 'ok'],
     ['Windows Update', h.wuPausedUntil ? 'Paused' : 'Active', h.wuPausedUntil ? 'until ' + h.wuPausedUntil : 'installs updates as usual', h.wuPausedUntil ? (h.wuDaysLeft < 2 ? 'warn' : '') : 'ok'],
     h.testConfigured ? ['Burn-in test', h.test ? 'Running' : 'Not running', h.test || 'no test right now', h.test ? 'warn' : ''] : null,
     ['Gaming mode', s.gamingMode ? 'On' : 'Off', ag.streaming ? 'streaming (' + ag.streaming + '): hands off' : ag.on ? 'on for ' + (ag.game || 'a game') : (ag.enabled ? 'switches on when a game starts' : 'automatic switching is off'), s.gamingMode ? 'ok' : ''],
@@ -837,6 +839,7 @@ function renderHealthSheet(s) {
       tbl.appendChild(r);
     }
   }
+  setHidden('seenBtn', !(h.wheaNew > 0 || h.gpuResetsNew > 0 || (h.restartsNewCount > 0 && h.lastNewRestartHoursAgo < 24)));
   setText('autoBtn', 'Automatic gaming mode: ' + (ag.enabled ? 'on' : 'off'));
   setClass('autoBtn', 'on', ag.enabled);
   setText('autoNote', ag.streaming ? 'The PC is streaming (' + ag.streaming + '): gaming mode is left alone until it ends.'
