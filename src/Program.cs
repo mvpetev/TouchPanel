@@ -24,6 +24,10 @@ sealed class Config
     // Network latency on the system panel: ping to this host (and to the router) every PingIntervalMs.
     public string PingTarget { get; set; } = "1.1.1.1";
     public int PingIntervalMs { get; set; } = 2000;
+    // Scheduled task that starts HWiNFO (minimised); the panel runs it again if HWiNFO isn't running. Empty: off.
+    public string HwinfoStartTask { get; set; } = "TouchPanel HWiNFO";
+    // Apps that never count in "Today" (screen time), on top of Windows' own shell parts (lock screen, Start, search ...).
+    public List<string> UsageIgnore { get; set; } = new();
     // Burn-in kit: a run writes status.txt in its folder while it works; the panel shows it.
     public string BurnInRunsDir { get; set; } = "";
     public bool FpsEnabled { get; set; }
@@ -60,6 +64,24 @@ sealed class Config
 static class Program
 {
     public static readonly string DataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TouchPanel");
+
+    /// <summary>Windows is signing out or shutting down: start no more programs (a program started now fails with
+    /// 0xc0000142 "unable to start correctly", and Windows shows that as an error box).</summary>
+    public static volatile bool ShuttingDown;
+
+    /// <summary>Settings. A portable or self-built copy (its folder is writable) uses config.json next to TouchPanel.exe.
+    /// An installed copy (Program Files, not writable) uses %LOCALAPPDATA%\TouchPanel\config.json, copied from the
+    /// installed defaults on first start, so it can be edited and survives updates.</summary>
+    static string ConfigPath()
+    {
+        string user = Path.Combine(DataDir, "config.json"), app = Path.Combine(AppContext.BaseDirectory, "config.json");
+        bool writable;
+        try { var probe = Path.Combine(AppContext.BaseDirectory, ".write-test"); File.WriteAllText(probe, ""); File.Delete(probe); writable = true; }
+        catch { writable = false; }
+        if (writable && File.Exists(app)) return app;
+        if (File.Exists(user) || !File.Exists(app)) return user;
+        try { Directory.CreateDirectory(DataDir); File.Copy(app, user); return user; } catch { return app; }
+    }
 
     public static void Log(string msg)
     {
@@ -128,7 +150,7 @@ static class Program
         Application.ThreadException += (_, e) => Log("UI error: " + e.Exception);
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log("Fatal: " + e.ExceptionObject);
 
-        string configPath = Path.Combine(AppContext.BaseDirectory, "config.json");
+        string configPath = ConfigPath();
         Config config;
         try { config = Config.Load(configPath); }
         catch (Exception e) { MessageBox.Show("config.json could not be read:\n" + e.Message, "TouchPanel"); return; }

@@ -193,10 +193,14 @@ if (host) host.addEventListener('message', e => {
     buildLaunchers(); buildElite(); buildPlaylists(); builtDeck = null;
   } else if (m.t === 'thumb') { if (m.key) thumbs[m.key] = m.data; }
   else if (m.t === 'history') { recent = m.items || []; renderRecent(); }
-  else if (m.t === 'open') { const b = { health: 'healthChip', mixer: 'mixBtn' }[m.sheet]; if (b) $(b).click(); }
+  else if (m.t === 'open') {
+    for (const id of ['healthSheet', 'mixSheet', 'sheet']) $(id).hidden = true;     // one pop-up at a time
+    const b = { health: 'healthChip', mixer: 'mixBtn' }[m.sheet]; if (b) $(b).click();
+  }
   else if (m.t === 'state') {
     if (m.media) m.media.thumb = thumbs[m.media.thumbKey] || null;    // the cover itself came once, by key
-    last = m; render(m);
+    const st = m.demo ? demoState(m) : m;
+    last = st; render(st);
   }
 });
 
@@ -673,7 +677,7 @@ function renderWork(s, prof) {
   const t = readHw(sys);
   setText('wCpuTemp', t.cpuT == null ? (sys.cpuMhz / 1000).toFixed(2) + ' GHz' : Math.round(t.cpuT) + ' °C · ' + (sys.cpuMhz / 1000).toFixed(2) + ' GHz');
   setText('wGpuTemp', t.gpuT == null ? '-' : Math.round(t.gpuT));
-  setText('wPower', [t.cpuW != null ? 'CPU ' + Math.round(t.cpuW) + ' W' : null, t.gpuW != null ? 'GPU ' + Math.round(t.gpuW) + ' W' : null].filter(Boolean).join(' · '));
+  setText('wPower', [t.cpuW != null ? 'CPU ' + Math.round(t.cpuW) : null, t.gpuW != null ? 'GPU ' + Math.round(t.gpuW) : null].filter(Boolean).join(' · ') + (t.cpuW != null || t.gpuW != null ? ' W' : ''));
   drives('drivesW', s.drives);
 }
 
@@ -836,7 +840,7 @@ function renderHealthSheet(s) {
   setText('autoBtn', 'Automatic gaming mode: ' + (ag.enabled ? 'on' : 'off'));
   setClass('autoBtn', 'on', ag.enabled);
   setText('autoNote', ag.streaming ? 'The PC is streaming (' + ag.streaming + '): gaming mode is left alone until it ends.'
-    : 'On when a game starts, off 15 s after it closes. Playnite + Apollo streaming is left alone.');
+    : 'On when a game starts, off 15 s after it closes. Left alone while streaming (Apollo, Sunshine, Playnite fullscreen).');
 }
 
 // ---------- home: the last game session ----------
@@ -890,6 +894,126 @@ function renderMixer(list) {
       inp.value = a.volume; inp.style.setProperty('--fill', a.volume + '%'); setText(r.querySelector('.pc'), a.volume);
     }
   });
+}
+
+// ---------- demo mode (preview.txt "demo:<screen>"): sample data and generated artwork for screenshots ----------
+// Nothing from this PC is shown: a fictional game, a fictional track, sample app usage.
+let rnd = 7;
+const rand = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647;
+const demoCache = {};
+function demoImage(key, w, h, draw) {
+  if (demoCache[key]) return demoCache[key];
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  return demoCache[key] = c.toDataURL('image/jpeg', .9);
+}
+// synthwave cover: gradient sky, striped sun, perspective grid
+function demoCover(key, h1, h2) {
+  return demoImage('cover' + key, 512, 512, (g, w, h) => {
+    const sky = g.createLinearGradient(0, 0, 0, h * .62);
+    sky.addColorStop(0, `hsl(${h2} 70% 10%)`); sky.addColorStop(1, `hsl(${h1} 75% 38%)`);
+    g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    const sun = g.createLinearGradient(0, h * .18, 0, h * .62);
+    sun.addColorStop(0, `hsl(${(h1 + 40) % 360} 100% 66%)`); sun.addColorStop(1, `hsl(${h1} 95% 55%)`);
+    g.save(); g.beginPath(); g.arc(w / 2, h * .5, w * .27, 0, Math.PI * 2); g.clip();
+    g.fillStyle = sun; g.fillRect(0, 0, w, h);
+    g.fillStyle = `hsl(${h2} 70% 10%)`;
+    for (let i = 0; i < 6; i++) g.fillRect(0, h * (.44 + i * .033), w, 3 + i * 1.8);
+    g.restore();
+    g.fillStyle = `hsl(${h2} 60% 7%)`; g.fillRect(0, h * .62, w, h * .38);
+    g.strokeStyle = `hsla(${h1} 100% 62% / .85)`; g.lineWidth = 2;
+    for (let i = 0; i <= 8; i++) { const y = h * .62 + Math.pow(i / 8, 1.8) * h * .38; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    for (let i = -10; i <= 10; i++) { g.beginPath(); g.moveTo(w / 2 + i * 14, h * .62); g.lineTo(w / 2 + i * 90, h); g.stroke(); }
+  });
+}
+// space scene for the demo game: stars, a ringed planet, a nebula glow
+function demoHero() {
+  return demoImage('hero', 1600, 560, (g, w, h) => {
+    rnd = 11;
+    g.fillStyle = '#03050c'; g.fillRect(0, 0, w, h);
+    const neb = g.createRadialGradient(w * .7, h * .4, 10, w * .7, h * .4, w * .55);
+    neb.addColorStop(0, 'rgba(120,60,200,.55)'); neb.addColorStop(.5, 'rgba(30,90,200,.25)'); neb.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = neb; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 420; i++) { g.fillStyle = `rgba(255,255,255,${.3 + rand() * .7})`; const r = rand() * 1.6; g.beginPath(); g.arc(rand() * w, rand() * h, r, 0, 7); g.fill(); }
+    const px = w * .64, py = h * .55, pr = h * .42;
+    const pl = g.createRadialGradient(px - pr * .4, py - pr * .4, pr * .1, px, py, pr);
+    pl.addColorStop(0, '#ffcf8a'); pl.addColorStop(.45, '#d2682e'); pl.addColorStop(1, '#2a0d08');
+    g.fillStyle = pl; g.beginPath(); g.arc(px, py, pr, 0, 7); g.fill();
+    g.save(); g.translate(px, py); g.rotate(-.32); g.scale(1, .22);
+    g.strokeStyle = 'rgba(255,214,160,.55)'; g.lineWidth = 16; g.beginPath(); g.arc(0, 0, pr * 1.55, 0, 7); g.stroke();
+    g.strokeStyle = 'rgba(255,190,130,.3)'; g.lineWidth = 34; g.beginPath(); g.arc(0, 0, pr * 1.85, 0, 7); g.stroke();
+    g.restore();
+  });
+}
+function demoTrack() {
+  const pos = 60 + (Date.now() / 1000) % 150;
+  return { title: 'Nightdrive', artist: 'Neon Coast', album: 'Afterglow', app: 'Spotify.exe', source: 'Spotify', playing: true,
+    position: pos, duration: 241, canSeek: true, canPrev: true, canNext: true, canShuffle: true, canRepeat: true, shuffle: false, repeat: 'none',
+    thumb: demoCover('a', 320, 260), thumbKey: 'demo' };
+}
+let demoFrames = null, demoThreads = null;
+function demoState(s) {
+  const d = s.demo, t = Object.assign({}, s);
+  const sys = Object.assign({}, s.sys || {});
+  t.sys = sys;
+  t.app = { pid: 1, name: 'explorer', desc: 'Desktop', title: '', fullscreen: false, context: 'desktop' };
+  t.health = { upSec: 5 * 3600 + 23 * 60, boot: 'Fri 07:12', whea: 0, gpuResets: 0, restarts: [], restartsCount: 0, lastRestartHoursAgo: null,
+    lastRestartShort: null, wuPausedUntil: null, wuDaysLeft: null, test: null, testConfigured: false };
+  t.usage = { total: 7 * 3600 + 12 * 60, apps: [
+    { exe: 'Photoshop', name: 'Photoshop', seconds: 2 * 3600 + 14 * 60 }, { exe: 'Code', name: 'Visual Studio Code', seconds: 5520 },
+    { exe: 'firefox', name: 'Firefox', seconds: 3480 }, { exe: 'Discord', name: 'Discord', seconds: 2460 },
+    { exe: 'Spotify', name: 'Spotify', seconds: 1560 }, { exe: 'explorer', name: 'Windows Explorer', seconds: 780 }] };
+  sys.topApps = [{ name: 'Photoshop', cpu: 6.2, memGB: 3.1 }, { name: 'Code', cpu: 2.4, memGB: 1.2 }, { name: 'firefox', cpu: 1.6, memGB: 2.4 },
+    { name: 'Discord', cpu: 0.7, memGB: 0.6 }, { name: 'Spotify', cpu: 0.4, memGB: 0.4 }];
+  sys.netDownMBs = 2.4; sys.netUpMBs = 0.31;
+  sys.cpuLoad = 9; sys.cpuMhz = 5130; sys.gpuLoad = 6; sys.vramUsedGB = 2.9; sys.ramUsedGB = 14.6; sys.ramTotalGB = 32;
+  sys.hwinfo = [{ label: 'CPU (Tctl/Tdie)', value: '46.2 °C', raw: '46.2' }, { label: 'CPU Package Power', value: '38.4 W', raw: '38.4' },
+    { label: 'GPU Temperature', value: '41.0 °C', raw: '41' }, { label: 'Total Board Power (TBP)', value: '34.8 W', raw: '34.8' }];
+  if (!demoThreads) { rnd = 5; demoThreads = Array.from({ length: 16 }, () => Math.round(4 + rand() * 22)); }
+  sys.threads = demoThreads;
+  rnd = 3;
+  t.net = { target: '1.1.1.1', ping: 9, jitter: 0.6, loss: 0, router: 0, samples: Array.from({ length: 30 }, () => 8 + Math.round(rand() * 3)) };
+  t.sessions = [
+    { game: 'Starfall Odyssey', when: 'Today 20:14', minutes: 102, endedHoursAgo: 1.2, fpsAvg: 141, low1Avg: 98, cpuMax: 71, gpuMax: 74, ok: true, result: 'ok' },
+    { game: 'Iron Tide', when: 'Thu 17 Dec 21:02', minutes: 64, endedHoursAgo: 24, fpsAvg: 162, low1Avg: 121, cpuMax: 66, gpuMax: 69, ok: true, result: 'ok' },
+    { game: 'Starfall Odyssey', when: 'Wed 16 Dec 19:40', minutes: 133, endedHoursAgo: 48, fpsAvg: 138, low1Avg: 95, cpuMax: 72, gpuMax: 75, ok: true, result: 'ok' }];
+  t.session = null;
+  t.gamingMode = false; t.autoGaming = { enabled: true, on: false, game: null, streaming: null };
+  t.media = demoTrack(); t.listened = 2 * 3600 + 9 * 60;
+  t.mixer = [{ key: 'Spotify', name: 'Spotify', volume: 70, muted: false, playing: true }, { key: 'Discord', name: 'Discord', volume: 85, muted: false, playing: true },
+    { key: 'starfall', name: 'Starfall Odyssey', volume: 100, muted: false, playing: true }, { key: 'firefox', name: 'Firefox', volume: 100, muted: true, playing: false },
+    { key: 'system', name: 'System sounds', volume: 40, muted: false, playing: false }];
+  t.audio = { level: 42, muted: false, mic: false, device: 'spk', devices: [{ id: 'spk', name: 'Speakers' }, { id: 'hp', name: 'Headphones' }] };
+  t.ame = false; t.keysLive = true; t.keysWhy = null;
+  if (d === 'game') {
+    t.view = 'game'; t.profile = null;
+    t.app = { pid: 2, name: 'StarfallOdyssey', desc: 'Starfall Odyssey', title: '', fullscreen: true, context: 'game' };
+    t.game = { pid: 2, name: 'StarfallOdyssey', desc: 'Starfall Odyssey', profile: null, sessionSec: 3600 + 47 * 60, totalMin: 121 * 60,
+      art: { hero: demoHero(), logo: null }, antiCheat: false };
+    if (!demoFrames) { rnd = 9; demoFrames = Array.from({ length: 240 }, (_, i) => +(6.6 + rand() * .7 + (i % 57 === 0 ? 4 + rand() * 3 : 0)).toFixed(2)); }
+    t.fps = { fps: 144, low1: 117, frameMs: 6.94, graph: demoFrames }; t.fpsStatus = 'on';
+    t.session = { fpsAvg: 142, cpuMax: 69, gpuMax: 72, cpuWMax: 91, gpuWMax: 291 };
+    t.gamingMode = true; t.autoGaming = { enabled: true, on: true, game: 'Starfall Odyssey', streaming: null };
+    sys.cpuLoad = 34; sys.cpuMhz = 5240; sys.gpuLoad = 98; sys.vramUsedGB = 11.6; sys.ramUsedGB = 18.2;
+    rnd = 13; sys.threads = Array.from({ length: 16 }, () => Math.round(18 + rand() * 55));
+    sys.hwinfo = [{ label: 'CPU (Tctl/Tdie)', value: '66.4 °C', raw: '66.4' }, { label: 'CPU Package Power', value: '84.1 W', raw: '84.1' },
+      { label: 'GPU Temperature', value: '70.0 °C', raw: '70' }, { label: 'Total Board Power (TBP)', value: '288.3 W', raw: '288.3' }];
+  } else if (d === 'music') {
+    t.view = 'music';
+    t.app = { pid: 3, name: 'Spotify', desc: 'Spotify', title: '', fullscreen: false, context: 'app' };
+    if (!demoCache.recentSet) {
+      demoCache.recentSet = true;
+      recent = [['Nightdrive', 'Neon Coast', 'a', 320, 260, 'now'], ['Glass City', 'Lumen Drift', 'b', 190, 230, '20:37'], ['Orbit Lines', 'Kova', 'c', 20, 280, '20:33'],
+        ['Static Bloom', 'Neon Coast', 'd', 140, 210, '20:29'], ['Low Tide FM', 'Harbor Lights', 'e', 45, 250, '20:24']]
+        .map(([title, artist, k, h1, h2, at]) => ({ key: title + '|' + artist, title, artist, cover: demoCover(k, h1, h2), at, source: 'Spotify' }));
+    }
+  } else if (cfg.profiles[d]) {
+    const prof = cfg.profiles[d];
+    t.app = { pid: 4, name: prof.name, desc: prof.name, title: '', fullscreen: false, context: 'app' };
+    t.appStats = { cpu: 6.2, memGB: 3.1 }; t.appToday = 2 * 3600 + 14 * 60;
+    t.drives = [{ name: 'C:', label: 'System', freeGB: 412, totalGB: 1863 }, { name: 'D:', label: 'Projects', freeGB: 1290, totalGB: 3726 }];
+  } else t.view = 'home';
+  return t;
 }
 
 window.addEventListener('error', e => send({ cmd: 'log', msg: e.message + ' @' + e.lineno }));

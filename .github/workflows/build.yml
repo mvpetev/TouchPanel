@@ -1,5 +1,5 @@
-# Builds TouchPanel on every push and pull request; a version tag (v1.0.0, v1.1.0 ...) also publishes a release
-# with a ready-to-run zip.
+# Builds TouchPanel on every push and pull request: the self-contained TouchPanel.exe (no .NET needed), a portable zip,
+# and the installer (Inno Setup). A version tag (v1.0.0, v1.1.0 ...) also publishes a GitHub release with both.
 name: build
 
 on:
@@ -22,21 +22,39 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Build
-        run: dotnet publish TouchPanel.csproj -c Release -o publish --nologo
-
-      - name: Zip
+      - name: Version
         shell: pwsh
-        run: Compress-Archive -Path publish\* -DestinationPath TouchPanel.zip
+        run: |
+          $v = ([xml](Get-Content TouchPanel.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          if ($env:GITHUB_REF -like 'refs/tags/v*') { $v = $env:GITHUB_REF_NAME.TrimStart('v') }
+          "VERSION=$v" | Out-File $env:GITHUB_ENV -Append
+          Write-Host "Version $v"
+
+      - name: Build TouchPanel.exe (single file, self-contained)
+        run: dotnet publish TouchPanel.csproj -p:PublishProfile=win-x64 -p:Version=${{ env.VERSION }} --nologo
+
+      - name: Portable zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path publish\* -DestinationPath "dist\TouchPanel-$env:VERSION-portable.zip"
+
+      - name: Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y | Out-Null
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DAppVersion=$env:VERSION" installer\TouchPanel.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed ($LASTEXITCODE)" }
+          Get-ChildItem dist
 
       - uses: actions/upload-artifact@v4
         with:
-          name: TouchPanel
-          path: publish/
+          name: TouchPanel-${{ env.VERSION }}
+          path: dist/
 
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$env:GITHUB_REF_NAME" TouchPanel.zip --title "TouchPanel $env:GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$env:GITHUB_REF_NAME" (Get-ChildItem dist).FullName --title "TouchPanel $env:VERSION" --generate-notes

@@ -14,7 +14,28 @@ sealed class UsageTracker
     Dictionary<string, Entry> today = new(StringComparer.OrdinalIgnoreCase);
     DateTime day = DateTime.Today, lastTick = DateTime.Now, lastSave = DateTime.Now;
 
-    public UsageTracker() { Load(); }
+    // Windows' own shell parts that come to the front but aren't apps you use: the lock screen (counted while the PC
+    // is locked), Start, search, notifications, the touch keyboard, UAC and sign-in prompts, "Open with" ...
+    static readonly string[] ShellParts =
+    {
+        "LockApp", "LogonUI", "SearchHost", "SearchApp", "SearchUI", "StartMenuExperienceHost", "ShellExperienceHost", "ShellHost",
+        "TextInputHost", "ScreenClippingHost", "PickerHost", "consent", "CredentialUIBroker", "OpenWith", "rundll32", "dllhost",
+        "dwm", "csrss", "sihost", "ctfmon", "SplashWindow", "TouchPanel", "msedgewebview2", "SystemSettingsAdminFlows",
+    };
+    // Installers and uninstallers (by their file description).
+    static readonly System.Text.RegularExpressions.Regex Installer = new(@"(?i)^\s*(setup|uninstall|setup/uninstall|installer)\b");
+    readonly HashSet<string> ignore;
+
+    public UsageTracker(IEnumerable<string> extraIgnore)
+    {
+        ignore = new HashSet<string>(ShellParts.Concat(extraIgnore ?? Enumerable.Empty<string>()), StringComparer.OrdinalIgnoreCase);
+        Load();
+    }
+
+    /// <summary>A part of Windows' own shell (lock screen, Start, search ...): never an app, never a game.</summary>
+    public static bool IsShellPart(string exe) => exe != null && ShellParts.Contains(exe, StringComparer.OrdinalIgnoreCase);
+
+    bool Ignored(string exe, string friendly) => ignore.Contains(exe) || (friendly != null && Installer.IsMatch(friendly));
 
     string FileFor(DateTime d) => Path.Combine(dir, d.ToString("yyyy-MM-dd") + ".json");
 
@@ -43,7 +64,7 @@ sealed class UsageTracker
         double dt = Math.Min(5, (now - lastTick).TotalSeconds);
         lastTick = now;
         if (now.Date != day) { Save(); day = now.Date; today = new(StringComparer.OrdinalIgnoreCase); }
-        if (string.IsNullOrEmpty(exe) || (!isGame && IdleSeconds() > 120)) return;
+        if (string.IsNullOrEmpty(exe) || Ignored(exe, friendly) || (!isGame && IdleSeconds() > 120)) return;
         if (!today.TryGetValue(exe, out var e)) today[exe] = e = new Entry();
         e.Name = friendly; e.Seconds += dt;
         if ((now - lastSave).TotalSeconds > 60) Save();
@@ -65,10 +86,13 @@ sealed class UsageTracker
 
     public double SecondsFor(string exe) => exe != null && today.TryGetValue(exe, out var e) ? e.Seconds : 0;
 
+    // Apps only: not listening time, and not shell parts recorded before they were ignored.
+    IEnumerable<KeyValuePair<string, Entry>> Apps => today.Where(kv => !kv.Key.StartsWith("listen:") && !Ignored(kv.Key, kv.Value.Name));
+
     public object Top(int n) => new
     {
-        total = Math.Round(today.Where(kv => !kv.Key.StartsWith("listen:")).Sum(kv => kv.Value.Seconds)),
-        apps = today.Where(kv => !kv.Key.StartsWith("listen:")).OrderByDescending(kv => kv.Value.Seconds).Take(n)
+        total = Math.Round(Apps.Sum(kv => kv.Value.Seconds)),
+        apps = Apps.OrderByDescending(kv => kv.Value.Seconds).Take(n)
             .Select(kv => new { exe = kv.Key, name = kv.Value.Name, seconds = Math.Round(kv.Value.Seconds) }).ToList(),
     };
 

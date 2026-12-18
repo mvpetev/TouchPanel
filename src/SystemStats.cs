@@ -18,6 +18,10 @@ sealed class SystemStats : IDisposable
     double gpuLoad, vramUsedGB, netDownMBs, netUpMBs;
     List<object> topApps = new();
 
+    /// <summary>Processes to leave out of "busiest apps" (the panel's own), set by the panel.</summary>
+    public HashSet<int> OwnPids = new();
+    static readonly HashSet<string> NotApps = new(StringComparer.OrdinalIgnoreCase) { "Idle", "System", "Registry", "Memory Compression", "conhost" };
+
     public SystemStats()
     {
         cpuUtil = new PerformanceCounter("Processor Information", "% Processor Utility", "_Total");
@@ -130,6 +134,7 @@ sealed class SystemStats : IDisposable
                 try
                 {
                     string name = p.ProcessName;
+                    if (OwnPids.Contains(p.Id) || NotApps.Contains(name)) continue;
                     var t = p.TotalProcessorTime;
                     seen[p.Id] = (t, name);
                     double cpu = procPrev.TryGetValue(p.Id, out var prev) && prev.name == name

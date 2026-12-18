@@ -143,6 +143,11 @@ sealed class FpsMonitor : IDisposable
     public void Dispose()
     {
         try { if (proc != null && !proc.HasExited) proc.Kill(); } catch { }
-        EndSession();
+        // Ending the trace session needs one more PresentMon run; not while Windows shuts down (it can't start
+        // programs then, and the trace session ends with Windows anyway).
+        if (!Program.ShuttingDown) EndSession();
     }
+
+    /// <summary>PresentMon's process (to leave it out of the busiest-apps list).</summary>
+    public int ProcessId { get { try { return proc != null && !proc.HasExited ? proc.Id : 0; } catch { return 0; } } }
 }

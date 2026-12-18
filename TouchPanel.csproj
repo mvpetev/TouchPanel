@@ -10,7 +10,7 @@
     <AssemblyName>TouchPanel</AssemblyName>
     <RootNamespace>TouchPanel</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <ApplicationIcon></ApplicationIcon>
+    <ApplicationIcon>assets\TouchPanel.ico</ApplicationIcon>
     <Version>1.0.0</Version>
     <Product>TouchPanel</Product>
     <Description>A context-aware dashboard and control deck for a secondary touchscreen on Windows.</Description>

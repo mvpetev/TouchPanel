@@ -17,7 +17,7 @@ sealed class PanelForm : Form
     readonly NotifyIcon tray = new();
     readonly SystemStats stats = new();
     readonly MediaControl media = new();
-    readonly UsageTracker usage = new();
+    readonly UsageTracker usage;
     readonly EliteMonitor elite = new();
     TouchCursor touchCursor;
     AutoGaming auto;
@@ -45,6 +45,7 @@ sealed class PanelForm : Form
     public PanelForm(Config config, string configPath)
     {
         this.config = config; this.configPath = configPath;
+        usage = new UsageTracker(config.UsageIgnore);
         Text = "TouchPanel";
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
@@ -65,7 +66,7 @@ sealed class PanelForm : Form
         menu.Items.Add("Reload page", null, (_, _) => web.CoreWebView2?.Reload());
         menu.Items.Add("Open config.json", null, (_, _) => Shell("notepad.exe", "\"" + configPath + "\""));
         menu.Items.Add("Exit", null, (_, _) => Close());
-        tray.Icon = SystemIcons.Application; tray.Text = "TouchPanel"; tray.ContextMenuStrip = menu; tray.Visible = true;
+        try { tray.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application; } catch { tray.Icon = SystemIcons.Application; } tray.Text = "TouchPanel"; tray.ContextMenuStrip = menu; tray.Visible = true;
         tray.DoubleClick += (_, _) => { userHidden = !userHidden; Place(); };
 
         SystemEvents.DisplaySettingsChanged += (_, _) => BeginInvoke(Place);
@@ -93,7 +94,7 @@ sealed class PanelForm : Form
         menu.Items.Insert(2, autoItem);
 
         new Thread(() => { Program.ExitSignal.WaitOne(); try { BeginInvoke(Close); } catch { } }) { IsBackground = true }.Start();
-        SystemEvents.SessionEnding += (_, _) => { ReleaseFence(); RestoreTaskbars(); };
+        SystemEvents.SessionEnding += (_, _) => { Program.ShuttingDown = true; ReleaseFence(); RestoreTaskbars(); };
     }
 
     // ---------- window behaviour ----------
@@ -113,6 +114,7 @@ sealed class PanelForm : Form
 
     protected override void WndProc(ref Message m)
     {
+        if (m.Msg == 0x0011 || m.Msg == 0x0016) Program.ShuttingDown = true;   // WM_QUERYENDSESSION, WM_ENDSESSION
         // Clicks and touches must not activate the panel (and so not deactivate the game).
         if (m.Msg == Native.WM_MOUSEACTIVATE) { m.Result = Native.MA_NOACTIVATE; return; }
         if (m.Msg == Native.WM_POINTERACTIVATE) { m.Result = Native.PA_NOACTIVATE; return; }
@@ -189,6 +191,7 @@ sealed class PanelForm : Form
         try
         {
             var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "WebView2"));
+            webEnv = env;
             await web.EnsureCoreWebView2Async(env);
             var cw = web.CoreWebView2;
             cw.Settings.AreDefaultContextMenusEnabled = false;
@@ -206,6 +209,12 @@ sealed class PanelForm : Form
             tick.Start();
         }
         catch (Exception ex) { Program.Log("WebView2 failed: " + ex); }
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        if (e.CloseReason == CloseReason.WindowsShutDown) Program.ShuttingDown = true;
+        base.OnFormClosing(e);
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)
@@ -256,12 +265,14 @@ sealed class PanelForm : Form
                     !Native.ActiveMonitorNames().Values.Any(n => n.Contains(config.SecondMonitorName, StringComparison.OrdinalIgnoreCase));
                 devices = AudioControl.PlaybackDevices().Select(d => new { id = d.Id, name = d.Name }).ToList();
                 try { auto.Tick(gamingMode); } catch (Exception ex) { Program.Log("auto gaming mode: " + ex.Message); }
+                WatchHwinfo();
             }
             if (!mediaBusy) _ = RefreshMedia();
 
             var app = Foreground();
             var (level, muted) = AudioControl.SpeakerState();
             var def = AudioControl.DefaultPlayback();
+            RefreshOwnPids();
             var sys = stats.Read();
             try { sessions.Tick(game?.pid ?? 0, game?.name, game?.desc, game != null && fps != null ? fps.Numbers(game.Value.pid) : null, SystemStats.HwinfoValues()); }
             catch (Exception ex) { Program.Log("sessions: " + ex.Message); }
@@ -307,7 +318,8 @@ sealed class PanelForm : Form
                 elite = eliteView ? elite.State() : null,
                 media = mediaState,
                 listened = Math.Round(usage.ListenedToday(media.Source)),
-                idleSec = preview != null ? 0 : Math.Round(UsageTracker.IdleSeconds()),
+                idleSec = preview != null || demo != null ? 0 : Math.Round(UsageTracker.IdleSeconds()),
+                demo,
                 audio = new { level = Math.Round(level * 100), muted, mic = AudioControl.MicMuted(), device = def?.Id, devices },
                 gamingMode,
                 autoGaming = new { enabled = auto.Enabled, on = auto.AutoOn, game = auto.Game, streaming = auto.Streaming },
@@ -325,6 +337,34 @@ sealed class PanelForm : Form
         catch (Exception ex) { Program.Log("tick: " + ex.Message); }
     }
 
+    // HWiNFO feeds the temperatures. If it isn't running for a minute, run its startup task again (Task Scheduler
+    // starts it with the rights it needs; a task you registered can be run without elevation). At most every 10 min.
+    DateTime hwMissingSince = DateTime.MaxValue, hwStartedAt = DateTime.MinValue;
+    void WatchHwinfo()
+    {
+        if (string.IsNullOrWhiteSpace(config.HwinfoStartTask) || Program.ShuttingDown) return;
+        if (Process.GetProcessesByName("HWiNFO64").Length > 0 || Process.GetProcessesByName("HWiNFO32").Length > 0) { hwMissingSince = DateTime.MaxValue; return; }
+        var now = DateTime.Now;
+        if (hwMissingSince == DateTime.MaxValue) { hwMissingSince = now; return; }
+        if ((now - hwMissingSince).TotalSeconds < 60 || (now - hwStartedAt).TotalMinutes < 10) return;
+        hwStartedAt = now;
+        Program.Log($"HWiNFO is not running: starting it with the task \"{config.HwinfoStartTask}\"");
+        Shell("schtasks.exe", $"/run /tn \"{config.HwinfoStartTask}\"", hidden: true);
+    }
+
+    // The panel's own processes (itself, its WebView2 processes, PresentMon) are left out of "busiest apps".
+    CoreWebView2Environment webEnv;
+    DateTime ownPidsAt = DateTime.MinValue;
+    void RefreshOwnPids()
+    {
+        if ((DateTime.Now - ownPidsAt).TotalSeconds < 15) return;
+        ownPidsAt = DateTime.Now;
+        var set = new HashSet<int> { Environment.ProcessId };
+        try { if (webEnv != null) foreach (var pi in webEnv.GetProcessInfos()) set.Add(pi.ProcessId); } catch { }
+        if (fps?.ProcessId is int pm && pm != 0) set.Add(pm);
+        stats.OwnPids = set;
+    }
+
     async Task RefreshMedia()
     {
         mediaBusy = true;
@@ -335,13 +375,26 @@ sealed class PanelForm : Form
     string sentThumb; int sentHistory = -1;
 
     DateTime sheetPreviewAt;
+    string demo;            // "demo:<screen>" in preview.txt: the page shows sample data (for screenshots, no personal data)
     Profiles.Profile Preview()
     {
+        demo = null;
         try
         {
             var f = Path.Combine(Program.DataDir, "preview.txt");
             if (!File.Exists(f) || (DateTime.Now - File.GetLastWriteTime(f)).TotalSeconds > 120) return null;
             string id = File.ReadAllText(f).Trim();
+            // "demo:home", "demo:game", "demo:music", "demo:status", "demo:mixer" or "demo:<profile id>" (e.g. demo:photoshop)
+            if (id.StartsWith("demo:"))
+            {
+                demo = id[5..];
+                if (demo is "status" or "mixer")
+                {
+                    var at = File.GetLastWriteTime(f);
+                    if (at != sheetPreviewAt) { sheetPreviewAt = at; Post(new { t = "open", sheet = demo == "status" ? "health" : "mixer" }); }
+                }
+                return profiles.ById(demo);
+            }
             // "sheet:health" / "sheet:mixer" opens that pop-up once (for screenshots; it can't be clicked from a script).
             if (id.StartsWith("sheet:"))
             {
@@ -386,7 +439,10 @@ sealed class PanelForm : Form
         string desc = Describe(path, name);
         string title = desktop ? "" : Native.WindowText(h);
         var profile = desktop ? null : profiles.Match(name, path, title);
-        bool notGame = config.NotGames.Any(n => n.Equals(name, StringComparison.OrdinalIgnoreCase)) || (profile != null && profile.Kind != "game");
+        // Windows' own parts are never games, even fullscreen (the lock screen is): the shell list, and anything in C:\Windows.
+        bool systemPart = UsageTracker.IsShellPart(name) ||
+            (path != null && path.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows), StringComparison.OrdinalIgnoreCase));
+        bool notGame = systemPart || config.NotGames.Any(n => n.Equals(name, StringComparison.OrdinalIgnoreCase)) || (profile != null && profile.Kind != "game");
         bool inGameFolder = path != null && config.GameFolders.Any(f => path.Contains(f, StringComparison.OrdinalIgnoreCase));
         bool isGame = !desktop && !notGame && (profile?.Kind == "game" || inGameFolder || fullscreen);
         foregroundWindow = h; foregroundPid = (int)pid; current = profile;
@@ -518,6 +574,7 @@ sealed class PanelForm : Form
 
     static void Shell(string file, string args, bool hidden = false)
     {
+        if (Program.ShuttingDown) return;
         try
         {
             var psi = new ProcessStartInfo(file) { UseShellExecute = !hidden, CreateNoWindow = hidden };

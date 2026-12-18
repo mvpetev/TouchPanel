@@ -43,6 +43,12 @@
   "autoGamingModeIgnore": [ "LosslessScaling", "wallpaper32", "wallpaper64", "Battle.net", "Battle.net Launcher", "Agent" ],
   "streamingApps": [ "sunshine", "sunshinesvc", "Playnite.FullscreenApp" ],
 
+  // Scheduled task that starts HWiNFO minimised at logon (the setup creates it); the panel runs it again whenever
+  // HWiNFO isn't running. Empty: the panel doesn't start HWiNFO.
+  "hwinfoStartTask": "TouchPanel HWiNFO",
+  // Extra apps that never count in "Today" (Windows' lock screen, Start, search ... are always left out).
+  "usageIgnore": [ ],
+
   // Ping / jitter / packet loss on the system panel: this host (and your router) is pinged every 2 s.
   "pingTarget": "1.1.1.1",
 

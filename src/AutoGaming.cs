@@ -142,6 +142,7 @@ sealed class AutoGaming
 
     void Run(string mode)
     {
+        if (Program.ShuttingDown) return;      // Windows can't start programs while it shuts down
         try
         {
             var psi = new ProcessStartInfo("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{Config.Resolve(config.GamingModeScript)}\" -Mode {mode}")

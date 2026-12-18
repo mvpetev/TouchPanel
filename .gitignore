@@ -14,3 +14,4 @@ NOTES.md
 design-backup/
 *.user
 .vs/
+dist/
