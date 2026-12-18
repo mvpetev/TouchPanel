@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>TouchPanel</AssemblyName>
+    <RootNamespace>TouchPanel</RootNamespace>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon></ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>TouchPanel</Product>
+    <Description>A context-aware dashboard and control deck for a secondary touchscreen on Windows.</Description>
+    <Copyright>Copyright (c) 2026 Mihail Petev. PolyForm Noncommercial License 1.0.0.</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="www\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="scripts\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="profiles.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="LICENSE.md;README.md" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Your own settings (config.json, not in the repository) if you made one, else the example. -->
+    <None Include="config.json" Condition="Exists('config.json')" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="config.example.json" Condition="!Exists('config.json')" Link="config.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

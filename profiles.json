@@ -1,0 +1,225 @@
+{
+  // One profile per app or game. "match": exe names (any of) or parts of the exe's path.
+  // kind: creative (shortcut deck + workstation stats), app (deck), call (mic + deck), game (art, FPS, session).
+  // Button keys: "Ctrl+Shift+Z", "Alt+[", "F9", "NumpadAdd", "Space"; several in a row: "U then U".
+  // Photoshop, Illustrator and Premiere keys come from the default shortcut files these apps ship with (2027 versions).
+  // After Effects and Lightroom ship no such file: their keys are Adobe's long-standing defaults ("source": "memory").
+  // A profile with "antiCheat": true never gets keys pressed for it (no injected input into anti-cheat games).
+  "profiles": [
+    {
+      "id": "photoshop", "name": "Photoshop", "kind": "creative", "accent": "#31a8ff",
+      "match": { "exe": ["Photoshop.exe"] },
+      "sections": [
+        { "title": "Tools", "buttons": [
+          { "label": "Move", "keys": "V" }, { "label": "Marquee", "keys": "M" }, { "label": "Lasso", "keys": "L" },
+          { "label": "Object select", "keys": "W" }, { "label": "Crop", "keys": "C" }, { "label": "Eyedropper", "keys": "I" },
+          { "label": "Healing", "keys": "J" }, { "label": "Brush", "keys": "B" }, { "label": "Clone", "keys": "S" },
+          { "label": "Eraser", "keys": "E" }, { "label": "Gradient", "keys": "G" }, { "label": "Pen", "keys": "P" },
+          { "label": "Type", "keys": "T" }, { "label": "Shape", "keys": "U" }, { "label": "Hand", "keys": "H" },
+          { "label": "Zoom", "keys": "Z" } ] },
+        { "title": "Brush & colors", "buttons": [
+          { "label": "Size −", "keys": "[" }, { "label": "Size +", "keys": "]" },
+          { "label": "Softer", "keys": "Shift+[" }, { "label": "Harder", "keys": "Shift+]" }, { "label": "Quick mask", "keys": "Q" },
+          { "label": "Default colors", "keys": "D" }, { "label": "Swap colors", "keys": "X" } ] },
+        { "title": "Layers & adjust", "buttons": [
+          { "label": "New layer", "keys": "Shift+Ctrl+N" }, { "label": "Layer via copy", "keys": "Ctrl+J" }, { "label": "Merge", "keys": "Ctrl+E" },
+          { "label": "Merge visible", "keys": "Shift+Ctrl+E" }, { "label": "Group", "keys": "Ctrl+G" }, { "label": "Clipping mask", "keys": "Alt+Ctrl+G" },
+          { "label": "Free transform", "keys": "Ctrl+T" }, { "label": "Deselect", "keys": "Ctrl+D" }, { "label": "Invert selection", "keys": "Shift+Ctrl+I" },
+          { "label": "Levels", "keys": "Ctrl+L" }, { "label": "Curves", "keys": "Ctrl+M" }, { "label": "Hue / Sat", "keys": "Ctrl+U" } ] },
+        { "title": "View & file", "buttons": [
+          { "label": "Undo", "keys": "Ctrl+Z" }, { "label": "Redo", "keys": "Shift+Ctrl+Z" }, { "label": "Fit", "keys": "Ctrl+0" },
+          { "label": "100%", "keys": "Ctrl+1" }, { "label": "Zoom in", "keys": "Ctrl+=" }, { "label": "Zoom out", "keys": "Ctrl+-" },
+          { "label": "Save", "keys": "Ctrl+S" }, { "label": "Export as", "keys": "Alt+Shift+Ctrl+W" } ] }
+      ]
+    },
+    {
+      "id": "illustrator", "name": "Illustrator", "kind": "creative", "accent": "#ff9a00",
+      "match": { "exe": ["Illustrator.exe"] },
+      "sections": [
+        { "title": "Tools", "buttons": [
+          { "label": "Selection", "keys": "V" }, { "label": "Direct select", "keys": "A" }, { "label": "Pen", "keys": "P" },
+          { "label": "Curvature", "keys": "~" }, { "label": "Type", "keys": "T" }, { "label": "Rectangle", "keys": "M" },
+          { "label": "Ellipse", "keys": "L" }, { "label": "Brush", "keys": "B" }, { "label": "Pencil", "keys": "N" },
+          { "label": "Shape builder", "keys": "Shift+M" }, { "label": "Width", "keys": "Shift+W" }, { "label": "Rotate", "keys": "R" },
+          { "label": "Reflect", "keys": "O" }, { "label": "Scale", "keys": "S" }, { "label": "Eyedropper", "keys": "I" },
+          { "label": "Artboard", "keys": "Shift+O" }, { "label": "Hand", "keys": "H" }, { "label": "Zoom", "keys": "Z" } ] },
+        { "title": "Arrange & paths", "buttons": [
+          { "label": "Group", "keys": "Ctrl+G" }, { "label": "Ungroup", "keys": "Shift+Ctrl+G" }, { "label": "Lock", "keys": "Ctrl+2" },
+          { "label": "Unlock all", "keys": "Alt+Ctrl+2" }, { "label": "Hide", "keys": "Ctrl+3" }, { "label": "Show all", "keys": "Alt+Ctrl+3" },
+          { "label": "To front", "keys": "Shift+Ctrl+]" }, { "label": "To back", "keys": "Shift+Ctrl+[" }, { "label": "Clipping mask", "keys": "Ctrl+7" },
+          { "label": "Release mask", "keys": "Alt+Ctrl+7" }, { "label": "Join", "keys": "Ctrl+J" }, { "label": "Outline text", "keys": "Shift+Ctrl+O" } ] },
+        { "title": "View & file", "buttons": [
+          { "label": "Undo", "keys": "Ctrl+Z" }, { "label": "Redo", "keys": "Shift+Ctrl+Z" }, { "label": "Outline view", "keys": "Ctrl+Y" },
+          { "label": "Fit artboard", "keys": "Ctrl+0" }, { "label": "Fit all", "keys": "Alt+Ctrl+0" }, { "label": "100%", "keys": "Ctrl+1" },
+          { "label": "Zoom in", "keys": "Ctrl+=" }, { "label": "Zoom out", "keys": "Ctrl+-" }, { "label": "Save", "keys": "Ctrl+S" },
+          { "label": "Export for screens", "keys": "Alt+Ctrl+E" } ] }
+      ]
+    },
+    {
+      "id": "premiere", "name": "Premiere Pro", "kind": "creative", "accent": "#9a8cff",
+      "match": { "exe": ["Adobe Premiere Pro.exe"] },
+      "sections": [
+        { "title": "Playback", "buttons": [
+          { "label": "◀◀ Shuttle", "keys": "J" }, { "label": "Stop", "keys": "K" }, { "label": "Play / stop", "keys": "Space" },
+          { "label": "Shuttle ▶▶", "keys": "L" }, { "label": "Frame ◀", "keys": "Left" }, { "label": "Frame ▶", "keys": "Right" },
+          { "label": "Prev edit", "keys": "Up" }, { "label": "Next edit", "keys": "Down" }, { "label": "Mark in", "keys": "I" },
+          { "label": "Mark out", "keys": "O" }, { "label": "Clear in/out", "keys": "Shift+Ctrl+X" }, { "label": "Play in→out", "keys": "Shift+Ctrl+Space" } ] },
+        { "title": "Edit", "buttons": [
+          { "label": "Add edit", "keys": "Ctrl+K" }, { "label": "Add edit all", "keys": "Shift+Ctrl+K" }, { "label": "Ripple delete", "keys": "Shift+Delete" },
+          { "label": "Trim prev", "keys": "Q" }, { "label": "Trim next", "keys": "W" }, { "label": "Lift", "keys": ";" },
+          { "label": "Insert", "keys": "," }, { "label": "Speed", "keys": "Ctrl+R" }, { "label": "Video trans.", "keys": "Ctrl+D" },
+          { "label": "Audio trans.", "keys": "Shift+Ctrl+D" }, { "label": "Marker", "keys": "M" }, { "label": "Match frame", "keys": "F" },
+          { "label": "Snap", "keys": "S" }, { "label": "Undo", "keys": "Ctrl+Z" }, { "label": "Redo", "keys": "Shift+Ctrl+Z" } ] },
+        { "title": "Tools", "buttons": [
+          { "label": "Selection", "keys": "V" }, { "label": "Track select", "keys": "A" }, { "label": "Ripple", "keys": "B" },
+          { "label": "Rolling", "keys": "N" }, { "label": "Rate stretch", "keys": "R" }, { "label": "Razor", "keys": "C" },
+          { "label": "Slip", "keys": "Y" }, { "label": "Hand", "keys": "H" } ] },
+        { "title": "View & output", "buttons": [
+          { "label": "Zoom in", "keys": "=" }, { "label": "Zoom out", "keys": "-" }, { "label": "Fit sequence", "keys": "\\" },
+          { "label": "Max panel", "keys": "`" }, { "label": "Full screen", "keys": "Ctrl+`" }, { "label": "Render in→out", "keys": "Enter" },
+          { "label": "Export", "keys": "Ctrl+M" }, { "label": "Send to AME", "keys": "Alt+Shift+M" }, { "label": "Export frame", "keys": "Shift+Ctrl+E" },
+          { "label": "Save", "keys": "Ctrl+S" } ] }
+      ]
+    },
+    {
+      "id": "aftereffects", "name": "After Effects", "kind": "creative", "accent": "#b48cff", "source": "memory",
+      "match": { "exe": ["AfterFX.exe"] },
+      "sections": [
+        { "title": "Time", "buttons": [
+          { "label": "Preview", "keys": "Space" }, { "label": "Start", "keys": "Home" }, { "label": "End", "keys": "End" },
+          { "label": "Frame ◀", "keys": "PageUp" }, { "label": "Frame ▶", "keys": "PageDown" }, { "label": "Prev key", "keys": "J" },
+          { "label": "Next key", "keys": "K" }, { "label": "Work start", "keys": "B" }, { "label": "Work end", "keys": "N" } ] },
+        { "title": "Layer", "buttons": [
+          { "label": "Trim in", "keys": "Alt+[" }, { "label": "Trim out", "keys": "Alt+]" }, { "label": "In to time", "keys": "[" },
+          { "label": "Out to time", "keys": "]" }, { "label": "Split", "keys": "Shift+Ctrl+D" }, { "label": "Pre-compose", "keys": "Shift+Ctrl+C" },
+          { "label": "Duplicate", "keys": "Ctrl+D" }, { "label": "New solid", "keys": "Ctrl+Y" }, { "label": "New null", "keys": "Alt+Shift+Ctrl+Y" },
+          { "label": "Adjustment", "keys": "Alt+Ctrl+Y" }, { "label": "Easy ease", "keys": "F9" }, { "label": "Hold key", "keys": "Alt+Ctrl+H" } ] },
+        { "title": "Properties", "buttons": [
+          { "label": "Position", "keys": "P" }, { "label": "Scale", "keys": "S" }, { "label": "Rotation", "keys": "R" },
+          { "label": "Opacity", "keys": "T" }, { "label": "Anchor", "keys": "A" }, { "label": "Masks", "keys": "M" },
+          { "label": "Keyframed", "keys": "U" }, { "label": "Modified", "keys": "U then U" } ] },
+        { "title": "Tools & output", "buttons": [
+          { "label": "Selection", "keys": "V" }, { "label": "Hand", "keys": "H" }, { "label": "Rotate", "keys": "W" },
+          { "label": "Pan behind", "keys": "Y" }, { "label": "Pen", "keys": "G" }, { "label": "Shape", "keys": "Q" },
+          { "label": "Type", "keys": "Ctrl+T" }, { "label": "Puppet", "keys": "Ctrl+P" }, { "label": "Roto brush", "keys": "Alt+W" },
+          { "label": "Fit comp", "keys": "Shift+/" }, { "label": "Render queue", "keys": "Ctrl+M" }, { "label": "Snapshot", "keys": "Shift+F5" },
+          { "label": "Show snapshot", "keys": "F5" }, { "label": "Undo", "keys": "Ctrl+Z" }, { "label": "Save", "keys": "Ctrl+S" } ] }
+      ]
+    },
+    {
+      "id": "lightroom", "name": "Lightroom", "kind": "creative", "accent": "#4fb6ff", "source": "memory",
+      "match": { "exe": ["lightroom.exe"] },
+      "sections": [
+        { "title": "Rate & flag", "buttons": [
+          { "label": "Pick", "keys": "P" }, { "label": "Reject", "keys": "X" }, { "label": "Unflag", "keys": "U" },
+          { "label": "★", "keys": "1" }, { "label": "★★", "keys": "2" }, { "label": "★★★", "keys": "3" },
+          { "label": "★★★★", "keys": "4" }, { "label": "★★★★★", "keys": "5" }, { "label": "No stars", "keys": "0" } ] },
+        { "title": "Browse", "buttons": [
+          { "label": "◀ Previous", "keys": "Left" }, { "label": "Next ▶", "keys": "Right" }, { "label": "Grid", "keys": "G" },
+          { "label": "Detail", "keys": "D" }, { "label": "Show original", "keys": "\\" }, { "label": "Info", "keys": "I" } ] },
+        { "title": "Edit", "buttons": [
+          { "label": "Edit panel", "keys": "E" }, { "label": "Crop", "keys": "C" }, { "label": "Remove / heal", "keys": "H" },
+          { "label": "Masking", "keys": "M" }, { "label": "Auto", "keys": "Shift+A" }, { "label": "Copy edits", "keys": "Ctrl+C" },
+          { "label": "Paste edits", "keys": "Ctrl+V" }, { "label": "Rotate ⟲", "keys": "Ctrl+[" }, { "label": "Rotate ⟳", "keys": "Ctrl+]" },
+          { "label": "Undo", "keys": "Ctrl+Z" }, { "label": "Redo", "keys": "Shift+Ctrl+Z" }, { "label": "Export", "keys": "Shift+Ctrl+E" } ] }
+      ]
+    },
+
+    {
+      "id": "music", "name": "Music", "kind": "music", "accent": "#7c9cff",
+      "match": { "exe": ["TIDAL.exe", "Spotify.exe", "AppleMusic.exe", "MusicBee.exe", "foobar2000.exe", "AIMP.exe"], "title": ["TIDAL"] }
+    },
+    {
+      "id": "firefox", "name": "Firefox", "kind": "app", "accent": "#ff7139", "media": true,
+      "match": { "exe": ["firefox.exe"] },
+      "sections": [ { "title": "Browser", "buttons": [
+        { "label": "◀ Back", "keys": "Alt+Left" }, { "label": "Forward ▶", "keys": "Alt+Right" }, { "label": "Reload", "keys": "F5" },
+        { "label": "New tab", "keys": "Ctrl+T" }, { "label": "Close tab", "keys": "Ctrl+W" }, { "label": "Reopen tab", "keys": "Shift+Ctrl+T" },
+        { "label": "◀ Tab", "keys": "Shift+Ctrl+Tab" }, { "label": "Tab ▶", "keys": "Ctrl+Tab" }, { "label": "Find", "keys": "Ctrl+F" },
+        { "label": "Zoom −", "keys": "Ctrl+-" }, { "label": "Zoom 100%", "keys": "Ctrl+0" }, { "label": "Zoom +", "keys": "Ctrl+=" },
+        { "label": "Downloads", "keys": "Shift+Ctrl+Y" }, { "label": "History", "keys": "Ctrl+H" }, { "label": "Full screen", "keys": "F11" } ] } ]
+    },
+    {
+      "id": "chromium", "name": "Browser", "kind": "app", "accent": "#4c8bf5", "media": true,
+      "match": { "exe": ["msedge.exe", "chrome.exe", "brave.exe", "opera.exe", "vivaldi.exe"] },
+      "sections": [ { "title": "Browser", "buttons": [
+        { "label": "◀ Back", "keys": "Alt+Left" }, { "label": "Forward ▶", "keys": "Alt+Right" }, { "label": "Reload", "keys": "F5" },
+        { "label": "New tab", "keys": "Ctrl+T" }, { "label": "Close tab", "keys": "Ctrl+W" }, { "label": "Reopen tab", "keys": "Shift+Ctrl+T" },
+        { "label": "◀ Tab", "keys": "Shift+Ctrl+Tab" }, { "label": "Tab ▶", "keys": "Ctrl+Tab" }, { "label": "Find", "keys": "Ctrl+F" },
+        { "label": "Zoom −", "keys": "Ctrl+-" }, { "label": "Zoom 100%", "keys": "Ctrl+0" }, { "label": "Zoom +", "keys": "Ctrl+=" },
+        { "label": "Downloads", "keys": "Ctrl+J" }, { "label": "History", "keys": "Ctrl+H" }, { "label": "Full screen", "keys": "F11" } ] } ]
+    },
+    {
+      "id": "explorer", "name": "File Explorer", "kind": "app", "accent": "#f5c542", "drives": true,
+      "match": { "exe": ["explorer.exe"] },
+      "sections": [ { "title": "Files", "buttons": [
+        { "label": "◀ Back", "keys": "Alt+Left" }, { "label": "Forward ▶", "keys": "Alt+Right" }, { "label": "Up", "keys": "Alt+Up" },
+        { "label": "New folder", "keys": "Shift+Ctrl+N" }, { "label": "Rename", "keys": "F2" }, { "label": "Properties", "keys": "Alt+Enter" },
+        { "label": "Copy", "keys": "Ctrl+C" }, { "label": "Cut", "keys": "Ctrl+X" }, { "label": "Paste", "keys": "Ctrl+V" },
+        { "label": "Select all", "keys": "Ctrl+A" }, { "label": "Copy as path", "keys": "Shift+Ctrl+C" }, { "label": "Delete", "keys": "Delete" },
+        { "label": "New tab", "keys": "Ctrl+T" }, { "label": "Search", "keys": "Ctrl+F" }, { "label": "Refresh", "keys": "F5" },
+        { "label": "Details view", "keys": "Shift+Ctrl+6" }, { "label": "Large icons", "keys": "Shift+Ctrl+2" }, { "label": "Undo", "keys": "Ctrl+Z" } ] } ]
+    },
+    {
+      "id": "teams", "name": "Teams", "kind": "call", "accent": "#7b83eb",
+      "match": { "exe": ["ms-teams.exe", "Teams.exe"] },
+      "sections": [ { "title": "Meeting", "buttons": [
+        { "label": "Mute", "keys": "Shift+Ctrl+M" }, { "label": "Camera", "keys": "Shift+Ctrl+O" }, { "label": "Raise hand", "keys": "Shift+Ctrl+K" },
+        { "label": "Share", "keys": "Shift+Ctrl+E" }, { "label": "Leave", "keys": "Shift+Ctrl+H" } ] } ]
+    },
+    {
+      "id": "zoom", "name": "Zoom", "kind": "call", "accent": "#2d8cff",
+      "match": { "exe": ["Zoom.exe"] },
+      "sections": [ { "title": "Meeting", "buttons": [
+        { "label": "Mute", "keys": "Alt+A" }, { "label": "Video", "keys": "Alt+V" }, { "label": "Share", "keys": "Alt+S" },
+        { "label": "Chat", "keys": "Alt+H" }, { "label": "Participants", "keys": "Alt+U" }, { "label": "Raise hand", "keys": "Alt+Y" },
+        { "label": "Leave", "keys": "Alt+Q" } ] } ]
+    },
+    {
+      "id": "discord", "name": "Discord", "kind": "call", "accent": "#5865f2",
+      "match": { "exe": ["Discord.exe"] },
+      "sections": [ { "title": "Voice", "buttons": [
+        { "label": "Mute", "keys": "Shift+Ctrl+M" }, { "label": "Deafen", "keys": "Shift+Ctrl+D" }, { "label": "Search", "keys": "Ctrl+K" } ] } ]
+    },
+
+    { "id": "elite", "name": "Elite Dangerous", "kind": "game", "special": "elite", "steamAppId": 359320,
+      "match": { "exe": ["EliteDangerous64.exe"] } },
+    { "id": "stellaris", "name": "Stellaris", "kind": "game", "steamAppId": 281990, "match": { "exe": ["stellaris.exe"] },
+      "sections": [ { "title": "Time", "buttons": [
+        { "label": "Pause", "keys": "Space" }, { "label": "Slower", "keys": "NumpadSubtract" }, { "label": "Faster", "keys": "NumpadAdd" } ] } ] },
+    { "id": "destiny2", "name": "Destiny 2", "kind": "game", "steamAppId": 1085660, "antiCheat": true, "match": { "exe": ["destiny2.exe"] } },
+    { "id": "civ5", "name": "Civilization V", "kind": "game", "steamAppId": 8930,
+      "match": { "exe": ["CivilizationV.exe", "CivilizationV_DX11.exe", "CivilizationV_Tablet.exe"] },
+      "sections": [ { "title": "Turn & screens", "buttons": [
+        { "label": "Next turn", "keys": "Enter" }, { "label": "Diplomacy", "keys": "F4" }, { "label": "Policies", "keys": "F5" },
+        { "label": "Tech tree", "keys": "F6" }, { "label": "Victory", "keys": "F8" }, { "label": "Demographics", "keys": "F9" } ] } ] },
+    { "id": "eldenring", "name": "ELDEN RING", "kind": "game", "steamAppId": 1245620, "antiCheat": true, "match": { "exe": ["eldenring.exe"] } },
+    { "id": "civ6", "name": "Civilization VI", "kind": "game", "steamAppId": 289070,
+      "match": { "exe": ["CivilizationVI.exe", "CivilizationVI_DX12.exe"] },
+      "sections": [ { "title": "Turn", "buttons": [ { "label": "Next turn", "keys": "Enter" } ] } ] },
+    { "id": "wows", "name": "World of Warships", "kind": "game", "steamAppId": 552990, "antiCheat": true, "match": { "exe": ["WorldOfWarships64.exe", "WorldOfWarships.exe"] } },
+    { "id": "hogwarts", "name": "Hogwarts Legacy", "kind": "game", "steamAppId": 990080, "match": { "exe": ["HogwartsLegacy.exe"] } },
+    { "id": "tyranny", "name": "Tyranny", "kind": "game", "steamAppId": 362960, "match": { "exe": ["Tyranny.exe"] },
+      "sections": [ { "title": "Game", "buttons": [
+        { "label": "Pause", "keys": "Space" }, { "label": "Quick save", "keys": "F5" }, { "label": "Quick load", "keys": "F8" } ] } ] },
+    { "id": "aoe2de", "name": "Age of Empires II: DE", "kind": "game", "steamAppId": 813780, "match": { "exe": ["AoE2DE_s.exe"] },
+      "sections": [ { "title": "Economy & army", "buttons": [
+        { "label": "Idle villager", "keys": "." }, { "label": "Idle military", "keys": "," }, { "label": "Town center", "keys": "H" },
+        { "label": "Pause", "keys": "F3" } ] } ] },
+    { "id": "magicka", "name": "Magicka", "kind": "game", "steamAppId": 42910, "match": { "exe": ["Magicka.exe"] } },
+    { "id": "ittakestwo", "name": "It Takes Two", "kind": "game", "steamAppId": 1426210, "antiCheat": true, "match": { "exe": ["ItTakesTwo.exe"] } },
+    { "id": "homeworld3", "name": "Homeworld 3", "kind": "game", "steamAppId": 1840080,
+      "match": { "path": ["\\steamapps\\common\\Homeworld 3\\", "\\steamapps\\common\\Homeworld3\\"] } },
+    { "id": "homeworldrm", "name": "Homeworld Remastered", "kind": "game", "steamAppId": 244160,
+      "match": { "exe": ["HomeworldRM.exe", "Homeworld2Classic.exe", "Homeworld.exe"] },
+      "sections": [ { "title": "Fleet", "buttons": [ { "label": "Sensors manager", "keys": "Space" } ] } ] },
+    { "id": "sackboy", "name": "Sackboy: A Big Adventure", "kind": "game", "steamAppId": 1599660, "match": { "path": ["\\steamapps\\common\\Sackboy\\"] } },
+    { "id": "nms", "name": "No Man's Sky", "kind": "game", "steamAppId": 275850, "match": { "exe": ["NMS.exe"] } },
+    { "id": "outerwilds", "name": "Outer Wilds", "kind": "game", "steamAppId": 753640, "match": { "exe": ["OuterWilds.exe"] } },
+    { "id": "thief", "name": "Thief", "kind": "game", "steamAppId": 239160, "match": { "path": ["\\steamapps\\common\\Thief\\"] } },
+    { "id": "ck3", "name": "Crusader Kings III", "kind": "game", "steamAppId": 1158310, "match": { "exe": ["ck3.exe"] },
+      "sections": [ { "title": "Time", "buttons": [
+        { "label": "Pause", "keys": "Space" }, { "label": "Slower", "keys": "NumpadSubtract" }, { "label": "Faster", "keys": "NumpadAdd" } ] } ] },
+    { "id": "portal2", "name": "Portal 2", "kind": "game", "steamAppId": 620, "match": { "exe": ["portal2.exe"] } }
+  ]
+}

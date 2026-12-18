@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TouchPanel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<!-- Background: colour fields in the app's colours, the blurred cover / game art cross-faded on top (kept low),
+     a technical grid, circuit traces toward the edges, scanlines, grain, vignette, and corner marks. All static. -->
+<div class="ambient" aria-hidden="true">
+  <div class="amb-mesh"></div>
+  <div class="amb-layer" id="ambA"></div><div class="amb-layer" id="ambB"></div>
+  <div class="amb-grid"></div><div class="amb-circuit"></div><div class="amb-scan"></div>
+  <div class="amb-grain"></div><div class="amb-vignette"></div>
+</div>
+<div class="hud-frame" aria-hidden="true"></div>
+
+<div class="panel" id="panel">
+
+  <header class="top">
+    <div class="clock"><span id="time">--:--</span><span id="date"></span></div>
+    <div class="now"><span class="now-icon" id="nowIcon">🖥</span><span class="now-text"><span id="nowName">-</span><span id="nowTitle"></span></span></div>
+    <div class="chips">
+      <span class="chip test" id="testChip" hidden></span>
+      <span class="chip" id="ameChip" hidden>Media Encoder busy</span>
+      <span class="chip stream" id="streamChip" hidden></span>
+      <span class="chip" id="gmChip">Gaming mode off</span>
+      <button class="chip health" id="healthChip" aria-label="System status">Status</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="left">
+
+      <!-- home -->
+      <div class="pane" id="lHome">
+        <div class="glass media-card" id="media" hidden>
+          <img id="art" alt="" data-open="music">
+          <div class="media-text" data-open="music"><span class="media-title" id="mTitle"></span><span class="media-artist" id="mArtist"></span><span class="label" id="mApp"></span>
+            <div class="prog thin"><i id="mProg"></i></div></div>
+          <div class="media-buttons">
+            <button data-cmd="media" data-action="prev" id="mPrev" aria-label="Previous">⏮</button>
+            <button data-cmd="media" data-action="playpause" id="mPlay" aria-label="Play or pause">▶</button>
+            <button data-cmd="media" data-action="next" id="mNext" aria-label="Next">⏭</button>
+          </div>
+        </div>
+        <!-- the last game session: length, FPS, highest temperatures, anything that went wrong (tap: all sessions) -->
+        <div class="glass last-game" id="lastGame" hidden>
+          <div class="lg-main"><span class="label">Last game</span><span class="lg-name" id="lgName"></span><span class="lg-when" id="lgWhen"></span></div>
+          <div class="lg-figs" id="lgFigs"></div>
+          <span class="lg-res" id="lgRes"></span>
+        </div>
+        <div class="glass split">
+          <div class="col"><div class="head"><span class="label">Today</span><span class="label"><b id="todayTotal">-</b> in front of apps</span></div><div class="rows" id="today"></div></div>
+          <div class="col"><div class="head"><span class="label">Busiest apps</span><span class="label">↓ <b id="netDown">-</b>  ↑ <b id="netUp">-</b></span></div><div class="rows" id="apps"></div></div>
+        </div>
+        <div class="launchers" id="launchers"></div>
+      </div>
+
+      <!-- app / creative / call: the profile's shortcut deck -->
+      <div class="pane" id="lDeck" hidden>
+        <div class="deck-head"><span class="deck-name" id="deckName"></span><span class="note" id="deckNote"></span></div>
+        <div class="call-row" id="callRow" hidden>
+          <button class="mic-big" data-cmd="mic" id="micBig"><span class="mic-icon">🎤</span><span id="micBigText">Mic on</span></button>
+        </div>
+        <div class="deck" id="deck"></div>
+        <div class="slot" id="deckMedia"></div>
+        <div class="glass drives-card" id="drivesCard" hidden><div class="head"><span class="label">Drives · free space</span></div><div class="rows" id="drivesA"></div></div>
+      </div>
+
+      <!-- game -->
+      <div class="pane" id="lGame" hidden>
+        <div class="banner" id="gBanner"><img class="hero-img" id="gHero" alt=""><img class="logo" id="gLogo" alt=""><span class="banner-name" id="gName"></span>
+          <div class="banner-side"><span class="label">This session</span><b id="gSession">-</b><span class="label" id="gTotal"></span></div></div>
+        <div class="glass fps-card">
+          <div class="head"><span class="label">Frame rate</span><span class="note" id="fpsStatus"></span></div>
+          <div class="fps-row">
+            <div class="hero"><span id="fps">-</span><span class="unit">fps</span></div>
+            <div class="fps-side">
+              <div class="mini"><span class="label">1% low</span><span class="value" id="low1">-</span></div>
+              <div class="mini"><span class="label">Frame time</span><span class="value" id="frameMs">-</span></div>
+              <div class="mini"><span class="label">Session avg</span><span class="value" id="sessAvg">-</span></div>
+            </div>
+          </div>
+          <div class="sess-max" id="sessMax"></div>
+          <canvas id="ftGraph" aria-label="Frame times of the last frames, in milliseconds"></canvas>
+        </div>
+        <div class="deck small" id="gDeck"></div>
+        <div class="note" id="gNote"></div>
+      </div>
+
+      <!-- music: now playing, full width -->
+      <div class="pane" id="lMusic" hidden>
+        <div class="music">
+          <div class="cover-wrap"><img class="cover" id="muArt" alt=""><div class="cover-empty" id="muEmpty">♪</div></div>
+          <div class="mu-info">
+            <div class="mu-top"><span class="chip src" id="muSource">-</span><button class="chip back" id="muBack" hidden>✕ Close</button></div>
+            <div class="mu-title" id="muTitle">Nothing playing</div>
+            <div class="mu-artist" id="muArtist"></div>
+            <div class="mu-album label" id="muAlbum"></div>
+            <div class="mu-progress">
+              <div class="prog seek" id="muSeek"><i id="muProg"></i><b id="muKnob"></b></div>
+              <div class="mu-times"><span id="muPos">0:00</span><span id="muDur">0:00</span></div>
+            </div>
+            <div class="mu-controls">
+              <button class="mc small" data-cmd="media" data-action="shuffle" id="muShuffle" aria-label="Shuffle">🔀</button>
+              <button class="mc" data-cmd="media" data-action="prev" id="muPrev" aria-label="Previous">⏮</button>
+              <button class="mc play" data-cmd="media" data-action="playpause" id="muPlay" aria-label="Play or pause">▶</button>
+              <button class="mc" data-cmd="media" data-action="next" id="muNext" aria-label="Next">⏭</button>
+              <button class="mc small" data-cmd="media" data-action="repeat" id="muRepeat" aria-label="Repeat">🔁</button>
+            </div>
+            <div class="mu-foot"><button class="chip out2" id="muOut">🔈 -</button><span class="label" id="muListened"></span></div>
+          </div>
+        </div>
+        <div class="mu-strip">
+          <div class="strip-sec" id="plSec" hidden><span class="label">Your playlists</span><div class="pl-row" id="playlists"></div></div>
+          <div class="strip-sec grow"><span class="label">Recently played</span><div class="recent" id="recent"></div></div>
+        </div>
+      </div>
+
+      <!-- Elite Dangerous companion -->
+      <div class="pane" id="lElite" hidden>
+        <div class="banner slim" id="eBanner"><img class="hero-img" id="eHero" alt=""><img class="logo" id="eLogo" alt="">
+          <div class="banner-side"><span class="label">Session <b id="eSession">-</b></span><span class="label" id="eTotal"></span><span class="label"><b id="eFps">-</b> fps · 1% <b id="eLow">-</b></span></div></div>
+        <div class="e-grid">
+          <div class="glass"><span class="label">Location</span><span class="e-big" id="eSystem">-</span><span class="e-sub" id="ePlace"></span><span class="label" id="eSysInfo"></span></div>
+          <div class="glass"><span class="label" id="eShipLabel">Ship</span><span class="e-big" id="eShip">-</span>
+            <div class="e-meter"><span class="label">Fuel</span><div class="meter"><i id="eFuelBar"></i></div><span class="num" id="eFuel">-</span></div>
+            <div class="e-meter"><span class="label">Cargo</span><div class="meter"><i id="eCargoBar"></i></div><span class="num" id="eCargo">-</span></div>
+            <span class="label" id="eJump"></span></div>
+          <div class="glass"><span class="label">Route</span><span class="e-big" id="eJumps">-</span><span class="e-sub" id="eDest"></span><div class="rows" id="eRoute"></div></div>
+          <div class="glass"><span class="label">Status</span><div class="lights" id="eLights"></div><span class="label" id="eLegal"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right">
+      <!-- system: one glass panel -->
+      <div class="pane" id="rSys">
+        <div class="glass sys">
+          <div class="metrics">
+            <div class="metric"><span class="label">CPU</span><span class="value"><span id="cpuLoad">-</span><small>%</small></span><div class="meter"><i id="cpuLoadBar"></i></div></div>
+            <div class="metric"><span class="label">Clock</span><span class="value"><span id="cpuClock">-</span><small>GHz</small></span></div>
+            <div class="metric"><span class="label">CPU temp</span><span class="value"><span id="cpuTemp">-</span><small>°C</small></span><span class="status" id="cpuTempStatus"></span></div>
+            <div class="metric"><span class="label">GPU</span><span class="value"><span id="gpuLoad">-</span><small>%</small></span><div class="meter"><i id="gpuLoadBar"></i></div></div>
+            <div class="metric"><span class="label">GPU temp</span><span class="value"><span id="gpuTemp">-</span><small>°C</small></span><span class="status" id="gpuTempStatus"></span></div>
+            <div class="metric"><span class="label">VRAM</span><span class="value"><span id="vram">-</span><small>GB</small></span></div>
+            <!-- network: ping to the internet (config pingTarget) and the router, jitter and packet loss over the last minute -->
+            <div class="metric net-cell" hidden><span class="label">Ping</span><span class="value"><span id="pingMs">-</span><small>ms</small></span>
+              <svg class="spark" id="pingSpark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path class="ln" d=""/><path class="lost" d=""/></svg>
+              <span class="status" id="pingStatus"></span></div>
+            <div class="metric net-cell" hidden><span class="label">Jitter</span><span class="value"><span id="jitterMs">-</span><small>ms</small></span><span class="status" id="jitterStatus"></span></div>
+            <div class="metric net-cell" hidden><span class="label">Packet loss</span><span class="value"><span id="lossPct">-</span><small>%</small></span><span class="status" id="lossStatus"></span></div>
+          </div>
+          <div class="sys-row"><span class="label">Power</span><span class="value small" id="power">-</span></div>
+          <div class="sys-row"><span class="label">Memory</span><span class="value small"><span id="ram">-</span><small id="ramTotal"></small></span><div class="meter"><i id="ramBar"></i></div></div>
+          <div class="cores"><span class="label">Cores</span><div class="core-bars" id="coreBars"></div></div>
+          <div class="note" id="hwHint" hidden>Temperatures and power come from HWiNFO (Gadget reporting).</div>
+        </div>
+      </div>
+
+      <!-- workstation (Adobe apps): one glass panel -->
+      <div class="pane" id="rWork" hidden>
+        <div class="glass sys">
+          <div class="app-card">
+            <span class="label">This app now</span>
+            <div class="app-figs"><div><span class="value" id="wAppCpu">-</span><span class="label">% CPU</span></div><div><span class="value" id="wAppMem">-</span><span class="label">GB RAM</span></div><div><span class="value" id="wToday">-</span><span class="label">today</span></div></div>
+          </div>
+          <div class="metrics two">
+            <div class="metric"><span class="label">Memory</span><span class="value"><span id="wRam">-</span><small id="wRamTotal"></small></span><div class="meter"><i id="wRamBar"></i></div></div>
+            <div class="metric"><span class="label">VRAM</span><span class="value"><span id="wVram">-</span><small>GB</small></span><div class="meter"><i id="wGpuBar"></i></div><span class="label" id="wGpu"></span></div>
+            <div class="metric"><span class="label">CPU</span><span class="value"><span id="wCpu">-</span><small>%</small></span><div class="meter"><i id="wCpuBar"></i></div><span class="label" id="wCpuTemp"></span></div>
+            <div class="metric"><span class="label">GPU temp</span><span class="value"><span id="wGpuTemp">-</span><small>°C</small></span><span class="label" id="wPower"></span></div>
+          </div>
+          <div class="drives"><span class="label">Drives · free space</span><div class="rows" id="drivesW"></div></div>
+        </div>
+      </div>
+
+      <!-- Elite controls -->
+      <div class="pane" id="rElite" hidden>
+        <div class="deck e-toggles" id="eToggles"></div>
+        <div class="glass pips-card">
+          <span class="label">Power distributor</span>
+          <div class="pips" id="ePips"></div>
+        </div>
+        <div class="deck e-actions" id="eActions"></div>
+        <div class="note" id="eBindsNote"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- one continuous dock instead of separate boxes -->
+  <footer class="bottom dock">
+    <button class="btn gm" data-cmd="gamingMode" id="gmBtn"><span>🎮</span><span id="gmBtnText">Gaming mode</span><span class="badge" id="gmAuto" hidden>Auto</span></button>
+    <span class="sep"></span>
+    <button class="btn out" id="outBtn"><span>🔈</span><span id="outName">Output</span></button>
+    <span class="sep"></span>
+    <div class="volume">
+      <button class="btn round" id="volDown" aria-label="Volume down">−</button>
+      <input type="range" min="0" max="100" step="1" id="vol" aria-label="Volume">
+      <span class="vol-value" id="volValue">-</span>
+      <button class="btn round" id="volUp" aria-label="Volume up">+</button>
+    </div>
+    <span class="sep"></span>
+    <button class="btn round" data-cmd="mute" id="muteBtn" aria-label="Mute">🔊</button>
+    <button class="btn mix" id="mixBtn" aria-label="Volume per app"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18M12 3v18M19 3v18"/><rect x="2.4" y="13" width="5.2" height="3.4" rx=".6"/><rect x="9.4" y="6" width="5.2" height="3.4" rx=".6"/><rect x="16.4" y="15.5" width="5.2" height="3.4" rx=".6"/></svg><span>Mixer</span></button>
+    <button class="btn mic" data-cmd="mic" id="micBtn"><span>🎤</span><span id="micText">Mic</span></button>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- system status: stability, Windows Update, recent game sessions, automatic gaming mode -->
+  <div class="sheet" id="healthSheet" hidden>
+    <div class="sheet-box glass wide">
+      <div class="head"><span class="label">System status</span><span class="note" id="hsBoot"></span></div>
+      <div class="hs-grid" id="hsGrid"></div>
+      <div class="hs-sub"><span class="label">Recent games</span><span class="note">kept in %LOCALAPPDATA%\TouchPanel\sessions.csv</span></div>
+      <div class="sess-table" id="sessTable"></div>
+      <div class="hs-foot">
+        <button class="btn" id="autoBtn">Automatic gaming mode</button>
+        <span class="note" id="autoNote"></span>
+        <button class="btn" id="hsClose">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- volume per app -->
+  <div class="sheet" id="mixSheet" hidden>
+    <div class="sheet-box glass">
+      <div class="head"><span class="label">Volume per app</span><span class="note">apps playing sound right now come first</span></div>
+      <div class="mix-list" id="mixList"></div>
+      <button class="btn" id="mixClose">Close</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet-box glass">
+      <span class="label">Play sound through</span>
+      <div id="deviceList"></div>
+      <button class="btn" id="sheetClose">Close</button>
+    </div>
+  </div>
+</div>
+<div class="idle" id="idle" aria-hidden="true">
+  <div class="idle-time" id="idleTime"></div><div class="idle-date" id="idleDate"></div>
+  <div class="idle-np" id="idleNp"></div>
+</div>
+<script src="panel.js"></script>
+</body>
+</html>

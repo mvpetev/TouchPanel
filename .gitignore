@@ -1,0 +1,16 @@
+# build output
+bin/
+obj/
+app/
+publish/
+*.zip
+
+# your own settings and tools (see config.example.json and README.md)
+config.json
+tools/
+
+# personal notes and backups
+NOTES.md
+design-backup/
+*.user
+.vs/

@@ -1,0 +1,65 @@
+{
+  // TouchPanel settings. Copy this file to config.json (next to TouchPanel.csproj) and adjust it; the build then uses
+  // your config.json instead of this example. Comments and trailing commas are allowed.
+
+  // Part of the touchscreen's name as Windows reports it (Settings > Display, or the monitor's model name).
+  // Empty: the panel goes on the smallest screen that is not the main one.
+  "panelMonitorName": "",
+
+  // Gaming mode turns this monitor off (part of its name); "gaming mode on" = this monitor is off. Empty: no gaming mode.
+  "secondMonitorName": "",
+  // The script behind the Gaming mode button; called with -Mode On / -Mode Off. Set the monitor and the 5.1 audio
+  // device at the top of scripts\GamingMode.ps1.
+  "gamingModeScript": "scripts\\GamingMode.ps1",
+
+  "topmost": true,
+  // Fill the whole touchscreen and hide the Windows taskbar on that screen only (it comes back when the panel closes).
+  "coverTaskbar": true,
+  // Keep the mouse off the touchscreen (it stays on the other screens); touch is not affected.
+  "keepMouseOff": true,
+  // Touch moves the mouse cursor; put it back where the mouse left it after each touch.
+  "restoreCursorAfterTouch": true,
+
+  // FPS for games from Intel PresentMon (MIT licence): put PresentMon-*.exe in tools\PresentMon, or give its path here.
+  "fpsEnabled": true,
+  "presentMonExe": "",
+
+  // A process from one of these folders counts as a game (for the game screen and automatic gaming mode).
+  "gameFolders": [
+    "\\steamapps\\common\\", "\\SteamLibrary\\", "\\Epic Games\\", "\\XboxGames\\", "\\GOG Galaxy\\Games\\",
+    "\\Ubisoft Game Launcher\\games\\", "\\EA Games\\", "\\Riot Games\\", "C:\\Games\\"
+  ],
+  "notGames": [
+    "explorer", "msedge", "chrome", "firefox", "opera", "brave", "vlc", "mpc-hc64", "spotify", "teams", "ms-teams",
+    "discord", "zoom", "slack", "code", "devenv", "powershell", "pwsh", "windowsterminal", "cmd", "obs64",
+    "hwinfo64", "icue", "radeonsoftware", "steamwebhelper", "steam", "epicgameslauncher",
+    "Playnite.FullscreenApp", "Playnite.DesktopApp", "sunshine", "Battle.net", "Battle.net Launcher", "LosslessScaling"
+  ],
+
+  // Automatic gaming mode: on when a game's process starts, off 15 s after the last game closes (only if it was
+  // switched on automatically). Never while the PC streams: an Apollo/Sunshine virtual display is active, or one of
+  // streamingApps runs. Switch it on once gamingModeScript works for you.
+  "autoGamingMode": false,
+  "autoGamingModeIgnore": [ "LosslessScaling", "wallpaper32", "wallpaper64", "Battle.net", "Battle.net Launcher", "Agent" ],
+  "streamingApps": [ "sunshine", "sunshinesvc", "Playnite.FullscreenApp" ],
+
+  // Ping / jitter / packet loss on the system panel: this host (and your router) is pinged every 2 s.
+  "pingTarget": "1.1.1.1",
+
+  // Optional: a folder of burn-in test runs; a run that keeps a fresh status.txt shows as a chip at the top.
+  "burnInRunsDir": "",
+
+  "callApps": [ "teams", "ms-teams", "discord", "zoom", "slack", "skype", "webex" ],
+
+  // TIDAL playlists shown as tiles on the music screen. In TIDAL: playlist > Share > Copy link, then paste here, e.g.
+  // { "name": "Morning mix", "url": "https://tidal.com/browse/playlist/01234567-89ab-cdef-0123-456789abcdef" }
+  "playlists": [
+  ],
+
+  "launchers": [
+    { "label": "Task Manager", "icon": "\ud83d\udcca", "target": "taskmgr.exe" },
+    { "label": "Explorer", "icon": "\ud83d\udcc1", "target": "explorer.exe" },
+    { "label": "Calculator", "icon": "\ud83e\uddee", "target": "calc.exe" },
+    { "label": "Screenshot", "icon": "\u2702\ufe0f", "target": "ms-screenclip:" }
+  ]
+}
