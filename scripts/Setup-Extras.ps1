@@ -6,7 +6,7 @@
 #
 #   -WebView2    Microsoft Edge WebView2 Runtime, if it is missing (built into Windows 11; TouchPanel's page runs in it)
 #   -HWiNFO      HWiNFO (free, by REALiX) via winget, set up for TouchPanel (sensors-only start, Gadget reporting on),
-#                plus a task that starts it minimised at sign-in
+#                plus a task that starts it in the notification area at sign-in
 #   -PresentMon  Intel PresentMon (MIT licence) from its GitHub releases into <TouchPanel>\tools\PresentMon, for FPS
 #   -All         all three
 #
@@ -113,7 +113,7 @@ if ($HWiNFO) {
         Log 'HWiNFO: sensors-only start and Gadget reporting switched on'
 
         # Start minimised at sign-in. HWiNFO asks for UI access in its manifest, so Task Scheduler can't start it
-        # directly; Start-HWiNFO.ps1 starts it through the shell and minimises the sensors window.
+        # directly; Start-HWiNFO.ps1 starts it through the shell and sends it to the notification area.
         $script = Join-Path $AppDir 'scripts\Start-HWiNFO.ps1'
         $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$script`" -Exe `"$exe`""
         $trigger = New-ScheduledTaskTrigger -AtLogOn -User $User
@@ -121,8 +121,8 @@ if ($HWiNFO) {
         $principal = New-ScheduledTaskPrincipal -UserId $User -LogonType Interactive -RunLevel Highest
         $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
         Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings `
-            -Description 'Starts HWiNFO minimised at sign-in for TouchPanel (temperatures and power).' -Force | Out-Null
-        Log "HWiNFO: task '$TaskName' starts it minimised at sign-in for $User"
+            -Description 'Starts HWiNFO in the notification area at sign-in for TouchPanel (temperatures and power).' -Force | Out-Null
+        Log "HWiNFO: task '$TaskName' starts it in the notification area at sign-in for $User"
         Start-ScheduledTask -TaskName $TaskName
         Log 'HWiNFO: started'
     } catch { Log "HWiNFO: FAILED: $($_.Exception.Message)"; $failed += 'HWiNFO' }

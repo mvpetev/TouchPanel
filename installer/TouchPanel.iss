@@ -48,7 +48,7 @@ VersionInfoCopyright=Copyright (c) 2026 Mihail Petev
 [Tasks]
 Name: "autostart"; Description: "Start TouchPanel when I sign in"; GroupDescription: "TouchPanel:"
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "TouchPanel:"; Flags: unchecked
-Name: "hwinfo"; Description: "HWiNFO (free, by REALiX) for temperatures and power: installed with winget if missing, set up for TouchPanel, started minimised at sign-in"; GroupDescription: "Free tools TouchPanel can use (downloaded from their publishers):"
+Name: "hwinfo"; Description: "HWiNFO (free, by REALiX) for temperatures and power: installed with winget if missing, set up for TouchPanel, started in the notification area at sign-in"; GroupDescription: "Free tools TouchPanel can use (downloaded from their publishers):"
 Name: "presentmon"; Description: "Intel PresentMon (MIT licence) for the FPS counter in games"; GroupDescription: "Free tools TouchPanel can use (downloaded from their publishers):"
 
 [Files]

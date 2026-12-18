@@ -13,13 +13,14 @@
   <a href="https://github.com/mvpetev/TouchPanel/releases"><b>Download</b></a> ·
   <a href="#install">Install</a> ·
   <a href="#features">Features</a> ·
+  <a href="#example-setup">Example setup</a> ·
   <a href="#credits-and-thanks">Credits</a> ·
   <a href="LICENSE.md">Licence</a>
 </p>
 
 ![TouchPanel home screen: now playing, last game, screen time, system and network stats](docs/screenshots/home.jpg)
 
-Got a small touchscreen under or next to your monitor, maybe one of those cheap 7–15" USB-C panels? TouchPanel
+Got a small touchscreen under or next to your monitor, maybe one of those cheap 7–16" portable panels? TouchPanel
 turns it into a live dashboard and control deck: FPS and frame times while you play, shortcut buttons for Photoshop or
 Premiere, a proper now-playing screen with seek and playlists, per-app volume, temperatures, ping, and a quiet watch on
 your PC's stability. It never takes focus, so tapping it never pulls you out of your game.
@@ -35,6 +36,23 @@ your PC's stability. It never takes focus, so tapping it never pulls you out of 
 <p align="center"><img src="docs/screenshots/mixer.jpg" width="49%" alt="Volume per app"></p>
 
 <sub>Screenshots use TouchPanel's demo mode (sample data, generated artwork).</sub>
+
+## Example setup
+
+You don't need anything special: TouchPanel was built on, and runs every day on, a €30 touchscreen.
+
+| | |
+|---|---|
+| **Touchscreen** | **ANMITE 16" portable touch monitor**, 1920 × 1200, about **€30 on AliExpress** (December 2026). It sits below the main monitor. Windows sees it as a standard touch screen, no driver needed. |
+| Main monitor | MSI MAG 272Q X24, 27" 1440p |
+| Monitor above | Samsung U32R59, 32" 4K: gaming mode switches it off while a game runs |
+| PC | AMD Ryzen 7 9800X3D, Radeon RX 9070 XT, ASRock X670E PG Lightning, Windows 11 |
+
+**Picking a touchscreen**: any screen that Windows recognises as a touch screen works. The layout is designed for a
+16:10 screen at about 1280 × 800 after Windows' scaling, such as 1920 × 1200 at 150 %.
+A USB-C cable with DisplayPort Alt Mode carries picture and touch in one; otherwise use HDMI for the picture plus a USB
+cable for touch. Then, in Windows' *Settings > Display*, place the touchscreen below your main monitor; if touches
+land on the wrong screen, run *Calibrate the screen for pen or touch input* > *Setup* once and tap the touchscreen.
 
 ## Features
 
@@ -53,7 +71,8 @@ your PC's stability. It never takes focus, so tapping it never pulls you out of 
 - CPU and GPU load, clock, temperatures and power, VRAM, memory, a load bar per core.
 - **Network**: ping, jitter and packet loss over the last minute, with a small graph.
 - **Status chip**: green when all is well; amber for hardware errors (WHEA) or GPU driver resets; red after a crash or
-  freeze. Tap it for the details, Windows Update status and your recent game sessions.
+  freeze. Tap it for the details, Windows Update status and your recent game sessions; *Mark as seen* turns it green
+  again until something new happens.
 - **Game session log**: every session's length, average FPS and 1% low, highest temperatures, and what went wrong (the
   game crashed, hardware errors, a GPU driver reset, or the PC going down mid-game) in
   `%LOCALAPPDATA%\TouchPanel\sessions.csv`. Great for checking an overclock or a new build.
@@ -77,8 +96,8 @@ your PC's stability. It never takes focus, so tapping it never pulls you out of 
    *More info* > *Run anyway*.
 2. Pick what you want. The setup installs TouchPanel (a single self-contained exe, no .NET needed) and, if you tick them,
    fetches the free tools it uses **from their own publishers**:
-   - **HWiNFO** for temperatures and power, installed with `winget`, set up for TouchPanel and started minimised at
-     sign-in;
+   - **HWiNFO** for temperatures and power, installed with `winget`, set up for TouchPanel and started at sign-in
+     in the notification area (no window, no taskbar button);
    - **Intel PresentMon** for FPS, the newest release from GitHub, checked for Intel's signature;
    - the **WebView2 Runtime**, only if it's missing (it's part of Windows 11).
 3. One minute in HWiNFO for temperatures: in its sensors window, *Configure Sensors* (gear) > *HWiNFO Gadget* tab >

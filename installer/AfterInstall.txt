@@ -2,7 +2,7 @@ TouchPanel is installed.
 
 ONE LAST STEP FOR TEMPERATURES AND POWER (HWiNFO, about one minute)
 
-HWiNFO is set up to start minimised when you sign in and to report values to TouchPanel. Which values it reports
+HWiNFO is set up to start in the notification area (next to the clock) when you sign in and to report values to TouchPanel. Which values it reports
 is chosen in HWiNFO itself:
 
   1. Open HWiNFO (taskbar), and in its sensors window click "Configure Sensors" (the gear button at the bottom).
