@@ -84,6 +84,8 @@ land on the wrong screen, run *Calibrate the screen for pen or touch input* > *S
 
 **Well behaved**
 - Never takes focus; the mouse stays on your other screens, and a tap puts the cursor back where your mouse left it.
+- Keeps other windows off the touchscreen: an app that opens there (or lands there when a monitor switches off) is
+  moved to your main screen, and apps started from the panel open on the main screen.
 - Fills the touchscreen and hides the taskbar there only.
 - About 0.5 % CPU. No telemetry, no account, nothing leaves your PC except a ping (see [Privacy](#privacy)).
 
@@ -142,6 +144,7 @@ Copy `config.example.json` to `config.json` first if you want your own settings 
 |---|---|
 | `panelMonitorName` | The touchscreen (part of its name). Empty: the smallest secondary screen. |
 | `coverTaskbar`, `keepMouseOff`, `restoreCursorAfterTouch` | Fill the screen and hide its taskbar; keep the mouse off it; put the cursor back after a touch. |
+| `keepWindowsOff`, `keepWindowsOffAllow` | Move windows that open on the touchscreen to the main screen; programs allowed to stay there. |
 | `secondMonitorName`, `gamingModeScript` | Gaming mode: the monitor it turns off, and the script it runs. |
 | `autoGamingMode`, `autoGamingModeIgnore`, `streamingApps` | Gaming mode when a game starts; programs that never count as games; programs that mean "streaming, hands off". |
 | `fpsEnabled`, `presentMonExe` | FPS counter (PresentMon is found in `tools\PresentMon` automatically). |

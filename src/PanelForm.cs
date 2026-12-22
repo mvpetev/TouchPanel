@@ -20,6 +20,7 @@ sealed class PanelForm : Form
     readonly UsageTracker usage;
     readonly EliteMonitor elite = new();
     TouchCursor touchCursor;
+    WindowGuard windowGuard;
     AutoGaming auto;
     Health health;
     GameSessions sessions;
@@ -67,13 +68,23 @@ sealed class PanelForm : Form
         fenceTimer.Start();
         if (config.RestoreCursorAfterTouch)
             touchCursor = new TouchCursor { PanelScreen = () => Visible && !userHidden ? panelScreen : Rectangle.Empty };
+        windowGuard = new WindowGuard(config.KeepWindowsOffAllow)
+        {
+            Enabled = config.KeepWindowsOff,
+            PanelScreen = () => Visible && !userHidden ? panelScreen : Rectangle.Empty,
+            OwnPids = () => stats.OwnPids ?? new HashSet<int> { Environment.ProcessId },
+        };
+        var guardItem = new ToolStripMenuItem("Keep windows off the touchscreen") { Checked = windowGuard.Enabled, CheckOnClick = true };
+        guardItem.CheckedChanged += (_, _) => { windowGuard.Enabled = guardItem.Checked; if (guardItem.Checked) windowGuard.SweepSoon(1); };
+        menu.Items.Add(guardItem);
         menu.Items.Add("Reload page", null, (_, _) => web.CoreWebView2?.Reload());
         menu.Items.Add("Open config.json", null, (_, _) => Shell("notepad.exe", "\"" + configPath + "\""));
         menu.Items.Add("Exit", null, (_, _) => Close());
         try { tray.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application; } catch { tray.Icon = SystemIcons.Application; } tray.Text = "TouchPanel"; tray.ContextMenuStrip = menu; tray.Visible = true;
         tray.DoubleClick += (_, _) => { userHidden = !userHidden; Place(); };
 
-        SystemEvents.DisplaySettingsChanged += (_, _) => BeginInvoke(Place);
+        // A monitor switched off (gaming mode) sends its windows to the other screens, maybe the touchscreen.
+        SystemEvents.DisplaySettingsChanged += (_, _) => BeginInvoke(() => { Place(); windowGuard.SweepSoon(); });
         tick.Tick += (_, _) => OnTick();
 
         if (config.FpsEnabled)
@@ -192,6 +203,7 @@ sealed class PanelForm : Form
     {
         base.OnLoad(e);
         Place();
+        windowGuard.SweepSoon();                       // windows already on the touchscreen
         try
         {
             var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "WebView2"));
@@ -223,7 +235,7 @@ sealed class PanelForm : Form
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
-        tick.Stop(); fenceTimer.Stop(); touchCursor?.Dispose(); latency?.Dispose(); tray.Visible = false; fps?.Dispose(); stats.Dispose(); usage.Save();
+        tick.Stop(); fenceTimer.Stop(); touchCursor?.Dispose(); windowGuard?.Dispose(); latency?.Dispose(); tray.Visible = false; fps?.Dispose(); stats.Dispose(); usage.Save();
         ReleaseFence();
         RestoreTaskbars();
         base.OnFormClosed(e);
@@ -583,6 +595,8 @@ sealed class PanelForm : Form
         if (Program.ShuttingDown) return;
         try
         {
+            // Apps started from the panel open on the main screen (Windows would put them where the touch was).
+            if (!hidden && Native.ShellExecuteOnMainScreen(file, args)) return;
             var psi = new ProcessStartInfo(file) { UseShellExecute = !hidden, CreateNoWindow = hidden };
             if (args != null) psi.Arguments = args;
             Process.Start(psi);

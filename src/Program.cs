@@ -15,6 +15,10 @@ sealed class Config
     public bool KeepMouseOff { get; set; } = true;
     // After a touch on the panel, put the mouse cursor back where the mouse left it (touch moves the cursor).
     public bool RestoreCursorAfterTouch { get; set; } = true;
+    // Windows that open on the touchscreen (or land there) are moved to the main screen.
+    public bool KeepWindowsOff { get; set; } = true;
+    // Programs whose windows may stay on the touchscreen (process names, e.g. "obs64").
+    public List<string> KeepWindowsOffAllow { get; set; } = new();
     // Gaming mode on when a game starts, off again after it closes (not while the PC streams: see StreamingApps).
     public bool AutoGamingMode { get; set; } = true;
     // Programs in the game folders that are not games (tools, launchers): they never switch gaming mode on.

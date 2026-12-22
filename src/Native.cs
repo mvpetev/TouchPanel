@@ -77,6 +77,32 @@ static class Native
     [DllImport("user32.dll", EntryPoint = "DisplayConfigGetDeviceInfo")] static extern int GetSourceName(ref SourceName info);
 
     /// <summary>Active monitors: GDI device name (\\.\DISPLAYn) -> monitor name (e.g. "ANMITE").</summary>
+    // ---------- start a program on the main screen ----------
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct ShellExecuteInfo
+    {
+        public int cbSize; public uint fMask; public IntPtr hwnd;
+        public string lpVerb, lpFile, lpParameters, lpDirectory;
+        public int nShow; public IntPtr hInstApp, lpIDList; public string lpClass;
+        public IntPtr hkeyClass; public uint dwHotKey; public IntPtr hIconOrMonitor, hProcess;
+    }
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool ShellExecuteExW(ref ShellExecuteInfo info);
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(Point pt, uint flags);
+
+    /// <summary>Opens a program, file or link like Explorer does, with the main screen as its monitor hint,
+    /// so it opens there and not on the touchscreen where the tap was. False if it couldn't be started.</summary>
+    public static bool ShellExecuteOnMainScreen(string file, string args)
+    {
+        const uint SEE_MASK_NOASYNC = 0x100, SEE_MASK_FLAG_NO_UI = 0x400, SEE_MASK_HMONITOR = 0x200000;
+        var info = new ShellExecuteInfo
+        {
+            cbSize = Marshal.SizeOf<ShellExecuteInfo>(), fMask = SEE_MASK_HMONITOR | SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI,
+            lpFile = file, lpParameters = args, nShow = 1 /* SW_SHOWNORMAL */,
+            hIconOrMonitor = MonitorFromPoint(Point.Empty, 1 /* MONITOR_DEFAULTTOPRIMARY */),
+        };
+        return ShellExecuteExW(ref info);
+    }
+
     public static Dictionary<string, string> ActiveMonitorNames() =>
         ActiveMonitors().ToDictionary(m => m.gdi, m => m.name, StringComparer.OrdinalIgnoreCase);
 

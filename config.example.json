@@ -19,6 +19,10 @@
   "keepMouseOff": true,
   // Touch moves the mouse cursor; put it back where the mouse left it after each touch.
   "restoreCursorAfterTouch": true,
+  // Windows that open on the touchscreen (or land there when a monitor switches off) move to the main screen.
+  "keepWindowsOff": true,
+  // Programs whose windows may stay on the touchscreen (process names without .exe, e.g. "obs64").
+  "keepWindowsOffAllow": [],
 
   // FPS for games from Intel PresentMon (MIT licence): put PresentMon-*.exe in tools\PresentMon, or give its path here.
   "fpsEnabled": true,
