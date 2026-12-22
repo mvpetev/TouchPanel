@@ -103,6 +103,52 @@ static class Native
         return ShellExecuteExW(ref info);
     }
 
+    // ---------- HDR: brightness of normal (SDR) content ----------
+    // Monitors ignore their own brightness setting while they show HDR. Windows then has its own level, the "SDR content
+    // brightness" slider: 0-100 there is 80-480 nits. Reading it is documented; setting it isn't (type 0xFFFFFFEE), but it
+    // is what the Settings slider and the common brightness tools use.
+    [StructLayout(LayoutKind.Sequential)] struct ColorInfo2 { public InfoHeader header; public uint value, colorEncoding, bitsPerChannel, activeMode; }
+    [StructLayout(LayoutKind.Sequential)] struct ColorInfo { public InfoHeader header; public uint value, colorEncoding, bitsPerChannel; }
+    [StructLayout(LayoutKind.Sequential)] struct WhiteLevel { public InfoHeader header; public uint level; }
+    [StructLayout(LayoutKind.Sequential)] struct SetWhiteLevel { public InfoHeader header; public uint level; public byte final; }
+    [DllImport("user32.dll", EntryPoint = "DisplayConfigGetDeviceInfo")] static extern int GetColorInfo2(ref ColorInfo2 info);
+    [DllImport("user32.dll", EntryPoint = "DisplayConfigGetDeviceInfo")] static extern int GetColorInfo(ref ColorInfo info);
+    [DllImport("user32.dll", EntryPoint = "DisplayConfigGetDeviceInfo")] static extern int GetWhiteLevel(ref WhiteLevel info);
+    [DllImport("user32.dll", EntryPoint = "DisplayConfigSetDeviceInfo")] static extern int SetWhiteLevelInfo(ref SetWhiteLevel info);
+
+    static InfoHeader? HdrTarget(string gdi)
+    {
+        if (GetDisplayConfigBufferSizes(2, out uint np, out uint nm) != 0) return null;
+        var paths = new PathInfo[np]; var modes = new ModeInfo[nm];
+        if (QueryDisplayConfig(2, ref np, paths, ref nm, modes, IntPtr.Zero) != 0) return null;
+        for (int i = 0; i < np; i++)
+        {
+            var s = new SourceName(); s.header = new InfoHeader { type = 1, size = (uint)Marshal.SizeOf<SourceName>(), adapterId = paths[i].source.adapterId, id = paths[i].source.id };
+            if (GetSourceName(ref s) != 0 || s.gdiName != gdi) continue;
+            var h = new InfoHeader { adapterId = paths[i].target.adapterId, id = paths[i].target.id };
+            var c2 = new ColorInfo2 { header = h with { type = 15, size = (uint)Marshal.SizeOf<ColorInfo2>() } };      // Windows 11 24H2 and newer
+            if (GetColorInfo2(ref c2) == 0) return c2.activeMode == 2 ? h : null;
+            var c = new ColorInfo { header = h with { type = 9, size = (uint)Marshal.SizeOf<ColorInfo>() } };
+            return GetColorInfo(ref c) == 0 && (c.value & 2) != 0 ? h : null;
+        }
+        return null;
+    }
+
+    /// <summary>"SDR content brightness" of a screen in HDR mode, 0-100; null when it isn't in HDR.</summary>
+    public static int? HdrSdrBrightness(string gdi)
+    {
+        if (HdrTarget(gdi) is not InfoHeader h) return null;
+        var w = new WhiteLevel { header = h with { type = 11, size = (uint)Marshal.SizeOf<WhiteLevel>() } };
+        return GetWhiteLevel(ref w) == 0 ? Math.Clamp((int)Math.Round((w.level * 80 / 1000.0 - 80) / 4), 0, 100) : null;
+    }
+
+    public static bool SetHdrSdrBrightness(string gdi, int percent)
+    {
+        if (HdrTarget(gdi) is not InfoHeader h) return false;
+        var w = new SetWhiteLevel { header = h with { type = 0xFFFFFFEE, size = (uint)Marshal.SizeOf<SetWhiteLevel>() }, level = (uint)((80 + 4 * percent) * 1000 / 80), final = 1 };
+        return SetWhiteLevelInfo(ref w) == 0;
+    }
+
     public static Dictionary<string, string> ActiveMonitorNames() =>
         ActiveMonitors().ToDictionary(m => m.gdi, m => m.name, StringComparer.OrdinalIgnoreCase);
 

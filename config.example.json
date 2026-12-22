@@ -66,6 +66,23 @@
   "playlists": [
   ],
 
+  // Controls sheet > Paste: tap to put a text into the app in front; {date} and {time} are filled in.
+  "snippets": [
+    { "label": "Thanks", "text": "Thank you, got it!" },
+    { "label": "Date", "text": "{date}" }
+  ],
+  // Keep the last 12 copied texts for pasting from the panel: in memory only, gone when TouchPanel closes. What password
+  // managers mark as private is skipped, and anything that looks like a password is shown as dots.
+  "clipboardHistory": false,
+  // Windows' notifications on the panel: the number of new ones at the top, their text only in the opened tab.
+  "notifications": false,
+  // Weather for this place, e.g. "London", "Paris, US" or "51.5, -0.12". The place is sent to open-meteo.com every half
+  // hour. Empty: off, nothing is sent.
+  "weatherPlace": "",
+  // Home Assistant entities in the order you want, e.g. "light.desk", "scene.movie_night". Empty: all lights and scenes.
+  // Address and token are entered in the app (tray icon > Home Assistant), never in this file.
+  "homeAssistantEntities": [],
+
   "launchers": [
     { "label": "Task Manager", "icon": "\ud83d\udcca", "target": "taskmgr.exe" },
     { "label": "Explorer", "icon": "\ud83d\udcc1", "target": "explorer.exe" },

@@ -1,6 +1,7 @@
 {
   // One profile per app or game. "match": exe names (any of) or parts of the exe's path.
-  // kind: creative (shortcut deck + workstation stats), app (deck), call (mic + deck), game (art, FPS, session).
+  // kind: creative (shortcut deck + workstation stats), app (deck), call (mic + deck), video (player controls + deck),
+  // game (art, FPS, session). "jog": a strip that steps through frames as you drag.
   // Button keys: "Ctrl+Shift+Z", "Alt+[", "F9", "NumpadAdd", "Space"; several in a row: "U then U".
   // Photoshop, Illustrator and Premiere keys come from the default shortcut files these apps ship with (2027 versions).
   // After Effects and Lightroom ship no such file: their keys are Adobe's long-standing defaults ("source": "memory").
@@ -58,6 +59,7 @@
     {
       "id": "premiere", "name": "Premiere Pro", "kind": "creative", "accent": "#9a8cff",
       "match": { "exe": ["Adobe Premiere Pro.exe"] },
+      "jog": { "back": "Left", "forward": "Right", "backBig": "Shift+Left", "forwardBig": "Shift+Right", "bigStep": 5 },
       "sections": [
         { "title": "Playback", "buttons": [
           { "label": "◀◀ Shuttle", "keys": "J" }, { "label": "Stop", "keys": "K" }, { "label": "Play / stop", "keys": "Space" },
@@ -84,6 +86,7 @@
     {
       "id": "aftereffects", "name": "After Effects", "kind": "creative", "accent": "#b48cff", "source": "memory",
       "match": { "exe": ["AfterFX.exe"] },
+      "jog": { "back": "PageUp", "forward": "PageDown", "backBig": "Shift+PageUp", "forwardBig": "Shift+PageDown", "bigStep": 10 },
       "sections": [
         { "title": "Time", "buttons": [
           { "label": "Preview", "keys": "Space" }, { "label": "Start", "keys": "Home" }, { "label": "End", "keys": "End" },
@@ -127,8 +130,80 @@
 
     {
       "id": "music", "name": "Music", "kind": "music", "accent": "#7c9cff",
-      "match": { "exe": ["TIDAL.exe", "Spotify.exe", "AppleMusic.exe", "MusicBee.exe", "foobar2000.exe", "AIMP.exe"], "title": ["TIDAL"] }
+      "match": { "exe": ["TIDAL.exe", "Spotify.exe", "AppleMusic.exe", "MusicBee.exe", "foobar2000.exe", "AIMP.exe"], "title": ["TIDAL", "YouTube Music"], "titleExe": ["firefox.exe", "msedge.exe", "chrome.exe", "brave.exe", "opera.exe", "vivaldi.exe"] }
     },
+
+    // Video: the big buttons use Windows' media controls when the player offers them, else the keys in "video"
+    // ("step" = the seconds those keys jump). Sources: YouTube, Netflix and Stremio help pages, mpv manual, MPC-HC source.
+    // PotPlayer has no official list: only keys on which its published lists agree.
+    {
+      "id": "youtube", "name": "YouTube", "kind": "video", "accent": "#ff4e45", "note": "Keys go to the video: tap it once if you were typing on the page.",
+      "match": { "title": [" - YouTube"], "titleExe": ["firefox.exe", "msedge.exe", "chrome.exe", "brave.exe", "opera.exe", "vivaldi.exe"] },
+      "video": { "play": "K", "back": "J", "forward": "L", "step": 10 },
+      "sections": [
+        { "title": "Video", "buttons": [
+          { "label": "Full screen", "keys": "F" }, { "label": "Captions", "keys": "C" }, { "label": "Mute", "keys": "M" }, { "label": "Slower", "keys": "<" }, { "label": "Faster", "keys": ">" }, { "label": "Mini player", "keys": "I" }, { "label": "Next video", "keys": "Shift+N" } ] },
+        { "title": "Tab", "buttons": [
+          { "label": "◀ Tab", "keys": "Shift+Ctrl+Tab" }, { "label": "Tab ▶", "keys": "Ctrl+Tab" }, { "label": "◀ Back", "keys": "Alt+Left" }, { "label": "New tab", "keys": "Ctrl+T" }, { "label": "Close tab", "keys": "Ctrl+W" } ] }
+      ]
+    },
+    {
+      "id": "netflix", "name": "Netflix", "kind": "video", "accent": "#e50914",
+      "match": { "title": ["Netflix"], "titleExe": ["firefox.exe", "msedge.exe", "chrome.exe", "brave.exe", "opera.exe", "vivaldi.exe"] },
+      "video": { "play": "Space", "back": "Left", "forward": "Right", "step": 10 },
+      "sections": [
+        { "title": "Video", "buttons": [
+          { "label": "Full screen", "keys": "F" }, { "label": "Skip intro", "keys": "S" }, { "label": "Mute", "keys": "M" } ] },
+        { "title": "Tab", "buttons": [
+          { "label": "◀ Tab", "keys": "Shift+Ctrl+Tab" }, { "label": "Tab ▶", "keys": "Ctrl+Tab" }, { "label": "◀ Back", "keys": "Alt+Left" }, { "label": "New tab", "keys": "Ctrl+T" }, { "label": "Close tab", "keys": "Ctrl+W" } ] }
+      ]
+    },
+    {
+      "id": "potplayer", "name": "PotPlayer", "kind": "video", "accent": "#ffc83d",
+      "match": { "exe": ["PotPlayerMini64.exe", "PotPlayer64.exe", "PotPlayerMini.exe", "PotPlayer.exe"] },
+      "video": { "play": "Space", "back": "Left", "forward": "Right", "step": 5 },
+      "sections": [
+        { "title": "Video", "buttons": [
+          { "label": "Full screen", "keys": "Enter" }, { "label": "Subtitles", "keys": "Alt+H" }, { "label": "Next subtitle", "keys": "Alt+L" }, { "label": "Next audio", "keys": "Alt+A" }, { "label": "Mute", "keys": "M" }, { "label": "Screenshot", "keys": "Ctrl+E" } ] },
+        { "title": "Speed & files", "buttons": [
+          { "label": "Slower", "keys": "X" }, { "label": "Normal", "keys": "Z" }, { "label": "Faster", "keys": "C" }, { "label": "◀ File", "keys": "PageUp" }, { "label": "File ▶", "keys": "PageDown" }, { "label": "−1 min", "keys": "Shift+Left" }, { "label": "+1 min", "keys": "Shift+Right" } ] }
+      ]
+    },
+    {
+      "id": "mpv", "name": "mpv", "kind": "video", "accent": "#a06cd5",
+      "match": { "exe": ["mpv.exe", "mpvnet.exe"] },
+      "video": { "play": "Space", "back": "Left", "forward": "Right", "step": 5 },
+      "sections": [
+        { "title": "Video", "buttons": [
+          { "label": "Full screen", "keys": "F" }, { "label": "Subtitles", "keys": "V" }, { "label": "Next subtitle", "keys": "J" }, { "label": "Next audio", "keys": "#" }, { "label": "Mute", "keys": "M" }, { "label": "Screenshot", "keys": "S" } ] },
+        { "title": "Speed & files", "buttons": [
+          { "label": "Slower", "keys": "[" }, { "label": "Normal", "keys": "Backspace" }, { "label": "Faster", "keys": "]" }, { "label": "◀ File", "keys": "<" }, { "label": "File ▶", "keys": ">" }, { "label": "−1 min", "keys": "Down" }, { "label": "+1 min", "keys": "Up" } ] }
+      ]
+    },
+    {
+      "id": "mpchc", "name": "MPC-HC", "kind": "video", "accent": "#5fb0ff",
+      "match": { "exe": ["mpc-hc64.exe", "mpc-hc.exe"] },
+      "video": { "play": "Space", "back": "Left", "forward": "Right", "step": 5 },
+      "sections": [
+        { "title": "Video", "buttons": [
+          { "label": "Full screen", "keys": "Alt+Enter" }, { "label": "Subtitles", "keys": "W" }, { "label": "Next subtitle", "keys": "S" }, { "label": "Next audio", "keys": "A" }, { "label": "Mute", "keys": "Ctrl+M" }, { "label": "Screenshot", "keys": "F5" } ] },
+        { "title": "Speed & files", "buttons": [
+          { "label": "Slower", "keys": "Ctrl+Down" }, { "label": "Normal", "keys": "Ctrl+R" }, { "label": "Faster", "keys": "Ctrl+Up" }, { "label": "◀ File", "keys": "Ctrl+PageUp" }, { "label": "File ▶", "keys": "Ctrl+PageDown" } ] }
+      ]
+    },
+    {
+      "id": "stremio", "name": "Stremio", "kind": "video", "accent": "#8a5cf6",
+      "match": { "exe": ["stremio-shell-ng.exe", "stremio.exe"] },
+      "video": { "play": "Space", "back": "Shift+Left", "forward": "Shift+Right", "step": 10 },
+      "sections": [
+        { "title": "Video", "buttons": [
+          { "label": "Full screen", "keys": "F" }, { "label": "Next episode", "keys": "Shift+N" }, { "label": "Volume −", "keys": "Down" }, { "label": "Volume +", "keys": "Up" } ] },
+        { "title": "Subtitles", "buttons": [
+          { "label": "Smaller", "keys": "-" }, { "label": "Bigger", "keys": "=" }, { "label": "Earlier", "keys": "G" }, { "label": "Later", "keys": "H" } ] }
+      ]
+    },
+    { "id": "mediaplayer", "name": "Media Player", "kind": "video", "accent": "#ff8c3a",
+      "match": { "exe": ["Microsoft.Media.Player.exe"] } },
     {
       "id": "firefox", "name": "Firefox", "kind": "app", "accent": "#ff7139", "media": true,
       "match": { "exe": ["firefox.exe"] },
@@ -180,6 +255,73 @@
       "match": { "exe": ["Discord.exe"] },
       "sections": [ { "title": "Voice", "buttons": [
         { "label": "Mute", "keys": "Shift+Ctrl+M" }, { "label": "Deafen", "keys": "Shift+Ctrl+D" }, { "label": "Search", "keys": "Ctrl+K" } ] } ]
+    },
+
+    // Desk apps. Sources: Claude and Windows Terminal from the apps' own files, eM Client's shortcut page, Bambu Studio's
+    // source. VS Code and Excel: their long-standing defaults.
+    {
+      "id": "claude", "name": "Claude", "kind": "app", "accent": "#d97757",
+      "match": { "exe": ["claude.exe"] },
+      "sections": [
+        { "title": "Sessions", "buttons": [
+          { "label": "New", "keys": "Ctrl+N" }, { "label": "Side chat", "keys": "Ctrl+;" }, { "label": "Reopen closed", "keys": "Shift+Ctrl+T" }, { "label": "◀ Session", "keys": "Shift+Ctrl+Tab" }, { "label": "Session ▶", "keys": "Ctrl+Tab" }, { "label": "Stop", "keys": "Esc" }, { "label": "Command palette", "keys": "Ctrl+K" }, { "label": "Open folder", "keys": "Shift+Ctrl+O" } ] },
+        { "title": "View", "buttons": [
+          { "label": "Sidebar", "keys": "Ctrl+B" }, { "label": "Close pane", "keys": "Ctrl+\\" }, { "label": "Terminal", "keys": "Ctrl+`" }, { "label": "Find", "keys": "Ctrl+F" }, { "label": "All shortcuts", "keys": "Ctrl+/" }, { "label": "Settings", "keys": "Ctrl+," }, { "label": "Full screen", "keys": "F11" } ] }
+      ]
+    },
+    {
+      "id": "terminal", "name": "Windows Terminal", "kind": "app", "accent": "#3fb6a8",
+      "match": { "exe": ["WindowsTerminal.exe"] },
+      "sections": [
+        { "title": "Tabs & panes", "buttons": [
+          { "label": "New tab", "keys": "Shift+Ctrl+T" }, { "label": "Duplicate tab", "keys": "Shift+Ctrl+D" }, { "label": "◀ Tab", "keys": "Shift+Ctrl+Tab" }, { "label": "Tab ▶", "keys": "Ctrl+Tab" }, { "label": "Split right", "keys": "Alt+Shift+=" }, { "label": "Split down", "keys": "Alt+Shift+-" }, { "label": "◀ Pane", "keys": "Alt+Left" }, { "label": "Pane ▶", "keys": "Alt+Right" }, { "label": "Close pane", "keys": "Shift+Ctrl+W" } ] },
+        { "title": "Text", "buttons": [
+          { "label": "Copy", "keys": "Shift+Ctrl+C" }, { "label": "Paste", "keys": "Shift+Ctrl+V" }, { "label": "Find", "keys": "Shift+Ctrl+F" }, { "label": "Clear", "keys": "Shift+Ctrl+K" }, { "label": "To the top", "keys": "Shift+Ctrl+Home" }, { "label": "To the end", "keys": "Shift+Ctrl+End" }, { "label": "Font −", "keys": "Ctrl+-" }, { "label": "Font 100%", "keys": "Ctrl+0" }, { "label": "Font +", "keys": "Ctrl+=" }, { "label": "Commands", "keys": "Shift+Ctrl+P" }, { "label": "Full screen", "keys": "F11" } ] }
+      ]
+    },
+    {
+      "id": "emclient", "name": "eM Client", "kind": "app", "accent": "#4a90e2",
+      "match": { "exe": ["MailClient.exe"] },
+      "sections": [
+        { "title": "Mail", "buttons": [
+          { "label": "New mail", "keys": "Shift+Ctrl+M" }, { "label": "Reply", "keys": "Ctrl+R" }, { "label": "Reply all", "keys": "Shift+Ctrl+R" }, { "label": "Forward", "keys": "Ctrl+F" }, { "label": "Send", "keys": "Ctrl+Enter" }, { "label": "Mark read", "keys": "Ctrl+Q" }, { "label": "Mark unread", "keys": "Ctrl+U" }, { "label": "Flag", "keys": "Insert" }, { "label": "Send / receive", "keys": "F5" }, { "label": "Search", "keys": "Ctrl+E" } ] },
+        { "title": "Go to", "buttons": [
+          { "label": "Mail", "keys": "Ctrl+1" }, { "label": "Calendar", "keys": "Ctrl+2" }, { "label": "Tasks", "keys": "Ctrl+3" }, { "label": "Contacts", "keys": "Ctrl+4" } ] }
+      ]
+    },
+    {
+      "id": "bambu", "name": "Bambu Studio", "kind": "app", "accent": "#00ae42",
+      "match": { "exe": ["bambu-studio.exe"] },
+      "sections": [
+        { "title": "Plate", "buttons": [
+          { "label": "Import", "keys": "Ctrl+I" }, { "label": "Slice plate", "keys": "Ctrl+R" }, { "label": "Export sliced", "keys": "Ctrl+G" }, { "label": "Arrange all", "keys": "A" }, { "label": "Auto orient", "keys": "Shift+R" }, { "label": "Clone", "keys": "Ctrl+K" }, { "label": "Select all", "keys": "Ctrl+A" }, { "label": "Undo", "keys": "Ctrl+Z" }, { "label": "Redo", "keys": "Ctrl+Y" }, { "label": "Save", "keys": "Ctrl+S" } ] },
+        { "title": "Tools", "buttons": [
+          { "label": "Move", "keys": "M" }, { "label": "Rotate", "keys": "R" }, { "label": "Scale", "keys": "S" }, { "label": "Face on bed", "keys": "F" }, { "label": "Cut", "keys": "C" }, { "label": "Supports", "keys": "L" }, { "label": "Seam", "keys": "P" } ] },
+        { "title": "View", "buttons": [
+          { "label": "Default", "keys": "Ctrl+0" }, { "label": "Top", "keys": "Ctrl+1" }, { "label": "Front", "keys": "Ctrl+3" }, { "label": "Left", "keys": "Ctrl+5" }, { "label": "Right", "keys": "Ctrl+6" }, { "label": "Isometric", "keys": "Ctrl+7" }, { "label": "Fit", "keys": "Z" }, { "label": "Overhangs", "keys": "Ctrl+L" }, { "label": "Switch page", "keys": "Ctrl+Tab" }, { "label": "Sidebar", "keys": "Shift+Tab" } ] }
+      ]
+    },
+    {
+      "id": "vscode", "name": "VS Code", "kind": "app", "accent": "#2f9cf4",
+      "match": { "exe": ["Code.exe"] },
+      "sections": [
+        { "title": "Go to", "buttons": [
+          { "label": "Commands", "keys": "Shift+Ctrl+P" }, { "label": "Open file", "keys": "Ctrl+P" }, { "label": "Symbol", "keys": "Shift+Ctrl+O" }, { "label": "Line", "keys": "Ctrl+G" }, { "label": "Definition", "keys": "F12" }, { "label": "Search all", "keys": "Shift+Ctrl+F" }, { "label": "Problems", "keys": "Shift+Ctrl+M" } ] },
+        { "title": "Edit", "buttons": [
+          { "label": "Comment", "keys": "Ctrl+/" }, { "label": "Format", "keys": "Shift+Alt+F" }, { "label": "Rename", "keys": "F2" }, { "label": "Quick fix", "keys": "Ctrl+." }, { "label": "Line up", "keys": "Alt+Up" }, { "label": "Line down", "keys": "Alt+Down" }, { "label": "Next match", "keys": "Ctrl+D" }, { "label": "Undo", "keys": "Ctrl+Z" }, { "label": "Save", "keys": "Ctrl+S" } ] },
+        { "title": "View & run", "buttons": [
+          { "label": "Terminal", "keys": "Ctrl+`" }, { "label": "Sidebar", "keys": "Ctrl+B" }, { "label": "Explorer", "keys": "Shift+Ctrl+E" }, { "label": "Source control", "keys": "Shift+Ctrl+G" }, { "label": "Split editor", "keys": "Ctrl+\\" }, { "label": "Run", "keys": "F5" }, { "label": "Breakpoint", "keys": "F9" }, { "label": "Step over", "keys": "F10" }, { "label": "Step into", "keys": "F11" } ] }
+      ]
+    },
+    {
+      "id": "excel", "name": "Excel", "kind": "app", "accent": "#21a366",
+      "match": { "exe": ["EXCEL.EXE"] },
+      "sections": [
+        { "title": "Cells", "buttons": [
+          { "label": "Edit cell", "keys": "F2" }, { "label": "AutoSum", "keys": "Alt+=" }, { "label": "Fill down", "keys": "Ctrl+D" }, { "label": "Fill right", "keys": "Ctrl+R" }, { "label": "Today", "keys": "Ctrl+;" }, { "label": "$ lock", "keys": "F4" }, { "label": "Paste special", "keys": "Ctrl+Alt+V" }, { "label": "Format cells", "keys": "Ctrl+1" }, { "label": "Bold", "keys": "Ctrl+B" } ] },
+        { "title": "Sheet", "buttons": [
+          { "label": "Filter", "keys": "Shift+Ctrl+L" }, { "label": "Make table", "keys": "Ctrl+T" }, { "label": "Find", "keys": "Ctrl+F" }, { "label": "Replace", "keys": "Ctrl+H" }, { "label": "◀ Sheet", "keys": "Ctrl+PageUp" }, { "label": "Sheet ▶", "keys": "Ctrl+PageDown" }, { "label": "Recalculate", "keys": "F9" }, { "label": "Undo", "keys": "Ctrl+Z" }, { "label": "Redo", "keys": "Ctrl+Y" }, { "label": "Save", "keys": "Ctrl+S" } ] }
+      ]
     },
 
     { "id": "elite", "name": "Elite Dangerous", "kind": "game", "special": "elite", "steamAppId": 359320,

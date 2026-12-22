@@ -9,25 +9,73 @@ static class KeySender
 {
     public static bool Valid(string spec) => Parse(spec, IntPtr.Zero) != null;
 
+    // Everything goes through one worker thread, so two quick taps can never mix their Ctrl / Shift.
+    static readonly System.Collections.Concurrent.BlockingCollection<Action> Queue = new();
+    static KeySender() => new Thread(() => { foreach (var job in Queue.GetConsumingEnumerable()) try { job(); } catch { } }) { IsBackground = true, Name = "keys" }.Start();
+
     /// <summary>Sends the keys on a background thread. Returns false if the text can't be understood.</summary>
     public static bool Send(string spec, int holdMs, IntPtr layout)
     {
         var combos = Parse(spec, layout);
         if (combos == null) return false;
-        new Thread(() =>
-        {
-            foreach (var c in combos)
-            {
-                foreach (var m in c.Modifiers) Key(m, false);
-                Key(c.Main, false);
-                Thread.Sleep(holdMs);
-                Key(c.Main, true);
-                foreach (var m in c.Modifiers.AsEnumerable().Reverse()) Key(m, true);
-                Thread.Sleep(40);
-            }
-        }) { IsBackground = true }.Start();
+        Queue.Add(() => { foreach (var c in combos) Press(c, holdMs, 40); });
         return true;
     }
+
+    static void Press(Combo c, int holdMs, int gapMs)
+    {
+        foreach (var m in c.Modifiers) Key(m, false);
+        Key(c.Main, false);
+        Thread.Sleep(holdMs);
+        Key(c.Main, true);
+        foreach (var m in c.Modifiers.AsEnumerable().Reverse()) Key(m, true);
+        Thread.Sleep(gapMs);
+    }
+
+    // ---------- jog strip: many small steps ----------
+    static int jogPending;          // frames still to go: + forward, - back
+    static int jogBusy;
+
+    /// <summary>Moves by a number of frames with the app's own step keys, using its bigger step where it can. Drags add
+    /// up while keys go out; at most 40 frames wait, so the picture stops when the finger does.</summary>
+    public static void Jog(int frames, string back, string forward, string backBig, string forwardBig, int bigStep, IntPtr window)
+    {
+        jogPending = Math.Clamp(jogPending + frames, -40, 40);
+        if (Interlocked.Exchange(ref jogBusy, 1) == 1) return;
+        var layout = LayoutOf(window);
+        var keys = new[] { back, forward, backBig, forwardBig }.Select(k => Parse(k, layout)?[0]).ToArray();
+        Queue.Add(() =>
+        {
+            try
+            {
+                while (jogPending != 0 && Native.GetForegroundWindow() == window)
+                {
+                    bool fwd = jogPending > 0, big = bigStep > 1 && Math.Abs(jogPending) >= bigStep && keys[fwd ? 3 : 2] != null;
+                    var k = keys[(big ? 2 : 0) + (fwd ? 1 : 0)];
+                    if (k == null) break;
+                    Interlocked.Add(ref jogPending, (fwd ? -1 : 1) * (big ? bigStep : 1));
+                    Press(k, 8, 10);
+                }
+            }
+            finally { jogPending = 0; Interlocked.Exchange(ref jogBusy, 0); }
+        });
+    }
+
+    /// <summary>Types text as characters (any language, whatever the keyboard layout). Stops if another window comes to the front.</summary>
+    public static void Type(string text, IntPtr window) => Queue.Add(() =>
+    {
+        foreach (char ch in text)
+        {
+            if (Native.GetForegroundWindow() != window) return;
+            for (int up = 0; up < 2; up++)
+            {
+                var input = new INPUT { type = 1 };
+                input.ki.wScan = ch; input.ki.dwFlags = 0x0004 | (up == 1 ? 0x0002u : 0);     // KEYEVENTF_UNICODE
+                SendInput(1, new[] { input }, Marshal.SizeOf<INPUT>());
+            }
+            Thread.Sleep(4);
+        }
+    });
 
     record struct Sc(ushort Code, bool Extended);
     record Combo(List<Sc> Modifiers, Sc Main);
@@ -100,7 +148,17 @@ static class KeySender
         if (name.Length != 1) return null;
         // A character: find the key that types it on the current keyboard layout.
         short r = layout == IntPtr.Zero ? VkKeyScan(name[0]) : VkKeyScanEx(name[0], layout);
-        if (r == -1) return null;
+        if (r == -1)
+        {
+            // The layout can't type it (a Latin letter on a Cyrillic or Greek layout): shortcuts still sit on the US positions.
+            int at = "QWERTYUIOP".IndexOf(char.ToUpperInvariant(name[0]));
+            if (at >= 0) return new Sc((ushort)(0x10 + at), false);
+            at = "ASDFGHJKL".IndexOf(char.ToUpperInvariant(name[0]));
+            if (at >= 0) return new Sc((ushort)(0x1E + at), false);
+            at = "ZXCVBNM".IndexOf(char.ToUpperInvariant(name[0]));
+            if (at >= 0) return new Sc((ushort)(0x2C + at), false);
+            return null;
+        }
         byte vk = (byte)(r & 0xFF);
         int shiftState = (r >> 8) & 0xFF;
         if ((shiftState & ~1) != 0) return null;            // needs Ctrl/Alt (AltGr) on this layout: not supported

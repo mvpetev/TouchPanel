@@ -8,7 +8,7 @@ namespace TouchPanel;
 
 // A full-screen window on the touchscreen that never takes focus: touching it doesn't pull a game
 // or any other app out of the foreground. The UI is a web page (www\index.html) fed with JSON.
-sealed class PanelForm : Form
+sealed partial class PanelForm : Form
 {
     readonly Config config;
     readonly string configPath;
@@ -77,6 +77,8 @@ sealed class PanelForm : Form
         var guardItem = new ToolStripMenuItem("Keep windows off the touchscreen") { Checked = windowGuard.Enabled, CheckOnClick = true };
         guardItem.CheckedChanged += (_, _) => { windowGuard.Enabled = guardItem.Checked; if (guardItem.Checked) windowGuard.SweepSoon(1); };
         menu.Items.Add(guardItem);
+        InitControls();
+        menu.Items.Add("Home Assistant…", null, (_, _) => home.ShowSettings());
         menu.Items.Add("Reload page", null, (_, _) => web.CoreWebView2?.Reload());
         menu.Items.Add("Open config.json", null, (_, _) => Shell("notepad.exe", "\"" + configPath + "\""));
         menu.Items.Add("Exit", null, (_, _) => Close());
@@ -129,6 +131,7 @@ sealed class PanelForm : Form
 
     protected override void WndProc(ref Message m)
     {
+        if (m.Msg == 0x031D) After(150, () => clips?.Changed());               // WM_CLIPBOARDUPDATE; the copying app is done by then
         if (m.Msg == 0x0011 || m.Msg == 0x0016) Program.ShuttingDown = true;   // WM_QUERYENDSESSION, WM_ENDSESSION
         // Clicks and touches must not activate the panel (and so not deactivate the game).
         if (m.Msg == Native.WM_MOUSEACTIVATE) { m.Result = Native.MA_NOACTIVATE; return; }
@@ -204,6 +207,7 @@ sealed class PanelForm : Form
         base.OnLoad(e);
         Place();
         windowGuard.SweepSoon();                       // windows already on the touchscreen
+        clips.Listen(Handle);
         try
         {
             var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "WebView2"));
@@ -235,7 +239,7 @@ sealed class PanelForm : Form
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
-        tick.Stop(); fenceTimer.Stop(); touchCursor?.Dispose(); windowGuard?.Dispose(); latency?.Dispose(); tray.Visible = false; fps?.Dispose(); stats.Dispose(); usage.Save();
+        tick.Stop(); fenceTimer.Stop(); touchCursor?.Dispose(); windowGuard?.Dispose(); latency?.Dispose(); brightness?.Dispose(); timers.Cancel(); tray.Visible = false; fps?.Dispose(); stats.Dispose(); usage.Save();
         ReleaseFence();
         RestoreTaskbars();
         base.OnFormClosed(e);
@@ -259,8 +263,10 @@ sealed class PanelForm : Form
             ["profiles"] = profiles.Raw?["profiles"]?.DeepClone(),
             ["eliteBinds"] = JsonSerializer.SerializeToNode(elite.Binds),
             ["eliteBindsSource"] = elite.BindsSource,
+            ["snippets"] = JsonSerializer.SerializeToNode(config.Snippets.Select(s => new { label = s.Label, text = s.Text })),
             ["playlists"] = JsonSerializer.SerializeToNode(config.Playlists.Select(p => new { name = p.Name })),
         };
+        tab = null;                              // a reloaded page starts with the sheet closed
         sentThumb = null; sentHistory = -1;      // the page was (re)loaded: send cover and history again
         try { web.CoreWebView2.PostWebMessageAsJson(msg.ToJsonString()); } catch { }
     }
@@ -283,9 +289,10 @@ sealed class PanelForm : Form
                 try { auto.Tick(gamingMode); } catch (Exception ex) { Program.Log("auto gaming mode: " + ex.Message); }
                 WatchHwinfo();
             }
-            if (!mediaBusy) _ = RefreshMedia();
-
             var app = Foreground();
+            media.PreferExe = current?.Kind == "video" ? app?.name : null;
+            if (!mediaBusy) _ = RefreshMedia();
+            TickControls();
             var (level, muted) = AudioControl.SpeakerState();
             var def = AudioControl.DefaultPlayback();
             RefreshOwnPids();
@@ -345,6 +352,7 @@ sealed class PanelForm : Form
                 session = sessions.Current(),
                 sessions = sessions.RecentView(8),
                 mixer = mixerOpen ? Mixer() : null,
+                ctl = ControlsState(),
             });
             // Cover and recently played go out only when they change (they are big compared to the rest).
             if (media.ThumbKey != sentThumb) { sentThumb = media.ThumbKey; Post(new { t = "thumb", key = media.ThumbKey, data = media.ThumbData }); }
@@ -401,15 +409,14 @@ sealed class PanelForm : Form
             var f = Path.Combine(Program.DataDir, "preview.txt");
             if (!File.Exists(f) || (DateTime.Now - File.GetLastWriteTime(f)).TotalSeconds > 120) return null;
             string id = File.ReadAllText(f).Trim();
-            // "demo:home", "demo:game", "demo:music", "demo:status", "demo:mixer" or "demo:<profile id>" (e.g. demo:photoshop)
+            // "demo:home", "demo:game", "demo:music", "demo:status", "demo:mixer", a Controls tab ("demo:pc", "demo:timer" ...)
+            // or "demo:<profile id>" (e.g. demo:photoshop)
             if (id.StartsWith("demo:"))
             {
                 demo = id[5..];
-                if (demo is "status" or "mixer")
-                {
-                    var at = File.GetLastWriteTime(f);
-                    if (at != sheetPreviewAt) { sheetPreviewAt = at; Post(new { t = "open", sheet = demo == "status" ? "health" : "mixer" }); }
-                }
+                var at = File.GetLastWriteTime(f);
+                bool isSheet = demo is "status" or "mixer" || Tabs.Contains(demo);
+                if (at != sheetPreviewAt) { sheetPreviewAt = at; Post(new { t = "open", sheet = demo == "status" ? "health" : isSheet ? demo : null }); }
                 return profiles.ById(demo);
             }
             // "sheet:health" / "sheet:mixer" opens that pop-up once (for screenshots; it can't be clicked from a script).
@@ -509,6 +516,10 @@ sealed class PanelForm : Form
                     double v = r.TryGetProperty("value", out var mv) ? mv.GetDouble() : 0;
                     _ = media.CommandAsync(r.GetProperty("action").GetString(), v).ContinueWith(_ => BeginInvoke(() => _ = RefreshMedia()));
                     break;
+                case "player": media.Pick(r.GetProperty("app").GetString()); _ = RefreshMedia(); break;
+                case "video": OnVideo(r.GetProperty("action").GetString()); break;
+                case "jog": OnJog(r.GetProperty("profile").GetString(), r.GetProperty("frames").GetInt32()); break;
+                case "ctl": OnControls(r); break;
                 case "volume": AudioControl.SetSpeakerVolume((float)(r.GetProperty("value").GetDouble() / 100)); break;
                 case "mute": AudioControl.ToggleSpeakerMute(); break;
                 case "mic": AudioControl.ToggleMicMute(); break;

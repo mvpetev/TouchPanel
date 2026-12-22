@@ -5,6 +5,7 @@
 <title>TouchPanel</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="controls.css">
 </head>
 <body>
 <!-- Background: colour fields in the app's colours, the blurred cover / game art cross-faded on top (kept low),
@@ -20,9 +21,12 @@
 <div class="panel" id="panel">
 
   <header class="top">
-    <div class="clock"><span id="time">--:--</span><span id="date"></span></div>
+    <div class="clock"><span id="time">--:--</span><span class="date-col"><button id="wx" hidden></button><span id="date"></span></span></div>
     <div class="now"><span class="now-icon" id="nowIcon">🖥</span><span class="now-text"><span id="nowName">-</span><span id="nowTitle"></span></span></div>
     <div class="chips">
+      <button class="chip" id="timerChip" hidden></button>
+      <button class="chip" id="notifChip" hidden></button>
+      <button class="chip on" id="awakeChip" hidden>Awake</button>
       <span class="chip test" id="testChip" hidden></span>
       <span class="chip" id="ameChip" hidden>Media Encoder busy</span>
       <span class="chip stream" id="streamChip" hidden></span>
@@ -45,6 +49,7 @@
             <button data-cmd="media" data-action="playpause" id="mPlay" aria-label="Play or pause">▶</button>
             <button data-cmd="media" data-action="next" id="mNext" aria-label="Next">⏭</button>
           </div>
+          <div class="players" id="homePlayers"></div>
         </div>
         <!-- the last game session: length, FPS, highest temperatures, anything that went wrong (tap: all sessions) -->
         <div class="glass last-game" id="lastGame" hidden>
@@ -65,9 +70,22 @@
         <div class="call-row" id="callRow" hidden>
           <button class="mic-big" data-cmd="mic" id="micBig"><span class="mic-icon">🎤</span><span id="micBigText">Mic on</span></button>
         </div>
+        <div class="jog" id="jog" hidden><div class="jog-ticks" id="jogTicks"></div><span class="label jog-label">Frames</span><span class="jog-n" id="jogN">drag</span></div>
         <div class="deck" id="deck"></div>
         <div class="slot" id="deckMedia"></div>
         <div class="glass drives-card" id="drivesCard" hidden><div class="head"><span class="label">Drives · free space</span></div><div class="rows" id="drivesA"></div></div>
+      </div>
+
+      <!-- video: the player in front -->
+      <div class="pane" id="lVideo" hidden>
+        <div class="glass v-card">
+          <img id="vArt" alt="" hidden>
+          <div class="v-text"><span class="label" id="vApp"></span><span class="v-title" id="vTitle"></span><span class="media-artist" id="vArtist"></span></div>
+          <div class="v-progress" id="vProgress" hidden><div class="prog seek" id="vSeek"><i id="vProg"></i><b id="vKnob"></b></div><div class="mu-times"><span id="vPos"></span><span id="vDur"></span></div></div>
+          <div class="v-btns"><button id="vBack" aria-label="Back"><span id="vBackN">−10</span><small>s</small></button><button class="main-btn" id="vPlay" aria-label="Play or pause">⏯</button><button id="vFwd" aria-label="Forward"><span id="vFwdN">+10</span><small>s</small></button></div>
+        </div>
+        <div class="deck" id="vDeck"></div>
+        <div class="note" id="vNote"></div>
       </div>
 
       <!-- game -->
@@ -96,7 +114,7 @@
         <div class="music">
           <div class="cover-wrap"><img class="cover" id="muArt" alt=""><div class="cover-empty" id="muEmpty">♪</div></div>
           <div class="mu-info">
-            <div class="mu-top"><span class="chip src" id="muSource">-</span><button class="chip back" id="muBack" hidden>✕ Close</button></div>
+            <div class="mu-top"><span class="chip src" id="muSource">-</span><div class="players" id="muPlayers"></div><button class="chip back" id="muBack" hidden>✕ Close</button></div>
             <div class="mu-title" id="muTitle">Nothing playing</div>
             <div class="mu-artist" id="muArtist"></div>
             <div class="mu-album label" id="muAlbum"></div>
@@ -207,6 +225,8 @@
     <button class="btn round" data-cmd="mute" id="muteBtn" aria-label="Mute">🔊</button>
     <button class="btn mix" id="mixBtn" aria-label="Volume per app"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18M12 3v18M19 3v18"/><rect x="2.4" y="13" width="5.2" height="3.4" rx=".6"/><rect x="9.4" y="6" width="5.2" height="3.4" rx=".6"/><rect x="16.4" y="15.5" width="5.2" height="3.4" rx=".6"/></svg><span>Mixer</span></button>
     <button class="btn mic" data-cmd="mic" id="micBtn"><span>🎤</span><span id="micText">Mic</span></button>
+    <span class="sep"></span>
+    <button class="btn" id="ctlBtn"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><rect x="14" y="14" width="6" height="6" rx=".6"/></svg><span>Controls</span></button>
   </footer>
 
   <div class="toast" id="toast"></div>
@@ -223,6 +243,81 @@
         <button class="btn" id="autoBtn">Automatic gaming mode</button>
         <span class="note" id="autoNote"></span>
         <button class="btn" id="hsClose">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls: the PC, timer, paste, Home Assistant, weather, notifications (controls.js) -->
+  <div class="sheet" id="ctlSheet" hidden>
+    <div class="sheet-box glass ctl-box">
+      <div class="ctl-top">
+        <div id="ctlTabs"><button data-tab="pc">PC</button><button data-tab="timer">Timer</button><button data-tab="paste">Paste</button><button data-tab="home">Home</button><button data-tab="weather" hidden>Weather</button><button data-tab="notif" hidden>Notifications</button></div>
+        <button class="btn" id="ctlClose">Close</button>
+      </div>
+      <div class="ctl-pane" data-pane="pc" hidden>
+        <div class="ctl-col">
+          <div class="head"><span class="label">Brightness</span></div>
+          <div class="scroll" id="brList"></div>
+          <div class="presets"><button class="act hold" id="brDay"><span class="ico">☀️</span><span>Day</span><small>hold to save</small></button><button class="act hold" id="brNight"><span class="ico">🌙</span><span>Night</span><small>hold to save</small></button></div>
+        </div>
+        <div class="ctl-col">
+          <div class="head"><span class="label">This PC</span></div>
+          <div class="acts">
+            <button class="act" id="doAwake"><span class="ico">☕</span><span>Keep awake</span><small>screens may still turn off</small></button>
+            <button class="act" id="doScreens"><span class="ico">🖥</span><span>Screens off</span><small></small></button>
+            <button class="act" id="doLock"><span class="ico">🔒</span><span>Lock</span><small></small></button>
+            <button class="act hold" id="doSleep"><span class="ico">💤</span><span>Sleep</span><small>hold</small></button>
+            <button class="act" id="doSnip"><span class="ico">✂️</span><span>Screenshot</span><small></small></button>
+            <button class="act" id="doOnTop"><span class="ico">📌</span><span>Always on top</span><small></small></button>
+            <button class="act" id="doPicker"><span class="ico">🎨</span><span>Colour picker</span><small></small></button>
+          </div>
+        </div>
+      </div>
+      <div class="ctl-pane" data-pane="timer" hidden>
+        <div class="ctl-col">
+          <div class="head"><span class="label">Timer</span></div>
+          <div class="big-num" id="tmBig">0:00</div>
+          <div class="meter"><i id="tmBar"></i></div>
+          <div class="tm-row"><button class="btn" id="tmLess">−1 min</button><button class="btn" id="tmMore">+1 min</button><button class="btn" id="tmPause">Pause</button><button class="btn" id="tmCancel">Cancel</button></div>
+          <div id="tmPresets"></div>
+        </div>
+        <div class="ctl-col">
+          <div class="head"><span class="label">Stopwatch</span></div>
+          <div class="big-num" id="swBig">0:00</div>
+          <div class="tm-row"><button class="btn" id="swGo">Start</button><button class="btn" id="swReset">Reset</button></div>
+        </div>
+      </div>
+      <div class="ctl-pane" data-pane="paste" id="pasteBody" hidden>
+        <div class="ctl-col">
+          <div class="head"><span class="label">Snippets</span><span class="note" id="pasteTo"></span></div>
+          <div class="scroll" id="snipList"></div>
+        </div>
+        <div class="ctl-col" id="clipCol">
+          <div class="head"><span class="label">Copied</span><span class="note">in memory only</span></div>
+          <div class="scroll" id="clipList"></div>
+          <div class="pane-foot"><button class="btn" id="clipClear">Forget all</button></div>
+        </div>
+      </div>
+      <div class="ctl-pane one" data-pane="home" hidden>
+        <div class="ctl-col">
+          <div class="head"><span class="label">Home Assistant</span><span class="note" id="haNote"></span></div>
+          <div id="haSetup"><p class="note">Lights and scenes from your own Home Assistant. You need its address and a long-lived access token; the setup window opens on your main screen.</p><button class="btn" id="haSetupBtn">Set up</button></div>
+          <div class="scroll" id="haList"></div>
+        </div>
+      </div>
+      <div class="ctl-pane one" data-pane="weather" hidden>
+        <div class="ctl-col">
+          <div class="head"><span class="label" id="wxPlace"></span><span class="note">Weather data by Open-Meteo.com</span></div>
+          <div id="wxHours"></div>
+          <div class="scroll" id="wxDays"></div>
+        </div>
+      </div>
+      <div class="ctl-pane one" data-pane="notif" hidden>
+        <div class="ctl-col">
+          <div class="head"><span class="label">Windows notifications</span></div>
+          <div class="scroll" id="ntList"></div>
+          <div class="pane-foot"><button class="btn hold" id="ntClear">Clear all</button></div>
+        </div>
       </div>
     </div>
   </div>
@@ -246,8 +341,11 @@
 </div>
 <div class="idle" id="idle" aria-hidden="true">
   <div class="idle-time" id="idleTime"></div><div class="idle-date" id="idleDate"></div>
+  <div class="idle-wx" id="idleWx" hidden></div>
   <div class="idle-np" id="idleNp"></div>
 </div>
+<div class="ring" id="ring" hidden><b>Time's up</b><div><button class="btn on" id="ringStop">Stop</button><button class="btn" id="ringMore">5 more minutes</button></div></div>
 <script src="panel.js"></script>
+<script src="controls.js"></script>
 </body>
 </html>

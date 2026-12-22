@@ -41,6 +41,17 @@ sealed class Config
     public List<string> CallApps { get; set; } = new();
     public List<Launcher> Launchers { get; set; } = new();
     public List<Playlist> Playlists { get; set; } = new();
+    // Controls sheet. Snippets: text put into the app in front; {date} and {time} are filled in.
+    public List<Snippet> Snippets { get; set; } = new();
+    // Remember the last copied texts (in memory only) so they can be pasted from the panel.
+    public bool ClipboardHistory { get; set; }
+    // Show Windows' notifications: the number at the top, their text only in the opened tab.
+    public bool Notifications { get; set; }
+    // Weather for this place ("London", "Paris, US" or "51.5, -0.12") from open-meteo.com. Empty: off, nothing is sent.
+    public string WeatherPlace { get; set; } = "";
+    // Home Assistant entities on the panel, in this order. Empty: all lights and scenes. Address and token: tray menu.
+    public List<string> HomeAssistantEntities { get; set; } = new();
+    public sealed class Snippet { public string Label { get; set; } public string Text { get; set; } }
     public sealed class Playlist { public string Name { get; set; } public string Url { get; set; } }
 
     public sealed class Launcher { public string Label { get; set; } public string Icon { get; set; } public string Target { get; set; } }
@@ -109,6 +120,9 @@ static class Program
                 documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
             int n = 0, bad = 0;
             foreach (var p in raw["profiles"].AsArray())
+            {
+                foreach (var keys in new[] { "video", "jog" }.SelectMany(k => p[k]?.AsObject().Where(kv => kv.Value.GetValueKind() == JsonValueKind.String) ?? []))
+                    if (!KeySender.Valid((string)keys.Value)) { bad++; o.AppendLine($"NOT UNDERSTOOD  {p["id"]} / {keys.Key}: {keys.Value}"); }
                 foreach (var s in p["sections"]?.AsArray() ?? new System.Text.Json.Nodes.JsonArray())
                     foreach (var b in s["buttons"].AsArray())
                     {
@@ -116,6 +130,7 @@ static class Program
                         string keys = (string)b["keys"];
                         if (!KeySender.Valid(keys)) { bad++; o.AppendLine($"NOT UNDERSTOOD  {p["id"]} / {b["label"]}: {keys}"); }
                     }
+            }
             o.AppendLine($"profiles: {raw["profiles"].AsArray().Count}, buttons: {n}, not understood: {bad}");
         }
         catch (Exception e) { o.AppendLine("profiles.json: " + e.Message); }

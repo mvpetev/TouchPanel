@@ -190,12 +190,13 @@ if (host) host.addEventListener('message', e => {
     cfg.eliteBinds = m.eliteBinds || {};
     cfg.eliteBindsSource = m.eliteBindsSource;
     cfg.playlists = m.playlists || [];
+    cfg.snippets = m.snippets || [];
     buildLaunchers(); buildElite(); buildPlaylists(); builtDeck = null;
   } else if (m.t === 'thumb') { if (m.key) thumbs[m.key] = m.data; }
   else if (m.t === 'history') { recent = m.items || []; renderRecent(); }
   else if (m.t === 'open') {
-    for (const id of ['healthSheet', 'mixSheet', 'sheet']) $(id).hidden = true;     // one pop-up at a time
-    const b = { health: 'healthChip', mixer: 'mixBtn' }[m.sheet]; if (b) $(b).click();
+    for (const id of ['healthSheet', 'mixSheet', 'sheet', 'ctlSheet']) $(id).hidden = true;     // one pop-up at a time
+    const b = { health: 'healthChip', mixer: 'mixBtn' }[m.sheet]; if (b) $(b).click(); else if (m.sheet) openControls(m.sheet); else closeControls();
   }
   else if (m.t === 'state') {
     if (m.media) m.media.thumb = thumbs[m.media.thumbKey] || null;    // the cover itself came once, by key
@@ -285,7 +286,7 @@ function buildSections(box, sections, profileId) {
 }
 
 // ---------- rendering ----------
-const ICON = { game: '🎮', elite: '🚀', call: '💬', desktop: '🖥', app: '🪟', creative: '🎨', home: '🖥' };
+const ICON = { game: '🎮', elite: '🚀', call: '💬', desktop: '🖥', app: '🪟', creative: '🎨', home: '🖥', video: '🎬' };
 const short = name => (name || '').replace(/^Speakers \((.*)\)$/, '$1').replace(/\(R\)/g, '');
 let builtDeck = null, builtGameDeck = null;
 
@@ -308,7 +309,7 @@ function render(s) {
   if (ag.streaming) setText('streamChip', 'Streaming · ' + (ag.streaming === 'Apollo stream' ? 'Apollo' : ag.streaming));
   setHidden('gmChip', !!ag.streaming || !s.gamingMode);      // "off" already shows on the dock button
   setText('gmChip', s.gamingMode ? 'Gaming mode on' + (ag.on ? ' · auto' : '') : 'Gaming mode off');
-  setText('gmBtnText', s.gamingMode ? 'Gaming mode on' : 'Gaming mode off');
+  setText('gmBtnText', s.gamingMode ? 'Gaming on' : 'Gaming mode');
   setClass('gmChip', 'on', s.gamingMode); setClass('gmBtn', 'on', s.gamingMode);
   setHidden('gmAuto', !ag.enabled);
   setHidden('ameChip', !s.ame);
@@ -322,6 +323,7 @@ function render(s) {
   showPane('lGame', view === 'game');
   showPane('lElite', view === 'elite');
   showPane('lMusic', view === 'music');
+  showPane('lVideo', view === 'video');
   showPane('rSys', !(view === 'creative' || view === 'elite' || view === 'music'));
   showPane('rWork', view === 'creative');
   showPane('rElite', view === 'elite');
@@ -357,6 +359,7 @@ function render(s) {
   if (view === 'music') renderMusic(s);
   if (view === 'creative') renderWork(s, prof); else if (view !== 'music') { renderSystem(s.sys); renderNet(s.net); }
   renderAudio(s.audio);
+  renderControls(s, view, prof);
 }
 
 function rows(box, items, make) {
@@ -1016,6 +1019,7 @@ function demoState(s) {
     t.appStats = { cpu: 6.2, memGB: 3.1 }; t.appToday = 2 * 3600 + 14 * 60;
     t.drives = [{ name: 'C:', label: 'System', freeGB: 412, totalGB: 1863 }, { name: 'D:', label: 'Projects', freeGB: 1290, totalGB: 3726 }];
   } else t.view = 'home';
+  demoControls(t, d);
   return t;
 }
 

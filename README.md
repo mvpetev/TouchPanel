@@ -33,6 +33,9 @@ your PC's stability. It never takes focus, so tapping it never pulls you out of 
 | **Creating** | **System status** |
 | ![Photoshop shortcut deck with the app's own stats](docs/screenshots/deck-photoshop.jpg) | ![Status sheet: uptime, hardware errors, restarts, recent game sessions](docs/screenshots/status-sheet.jpg) |
 
+| **Video** | **Controls** |
+| ![Video screen: seek bar, 10 s jumps, the player's own shortcuts](docs/screenshots/video.jpg) | ![Controls sheet: brightness per monitor, keep awake, lock, sleep, screenshot](docs/screenshots/controls.jpg) |
+
 <p align="center"><img src="docs/screenshots/mixer.jpg" width="49%" alt="Volume per app"></p>
 
 <sub>Screenshots use TouchPanel's demo mode (sample data, generated artwork).</sub>
@@ -64,6 +67,11 @@ land on the wrong screen, run *Calibrate the screen for pen or touch input* > *S
   own default shortcut files), with the app's CPU and memory use, VRAM, temperatures and free disk space.
 - **Music**: anything that shows up in Windows' media controls (Spotify, TIDAL, browsers and more): big cover, seek bar,
   shuffle / repeat, recently played, playlist tiles, listening time. The controls take their colour from the cover.
+- **Video**: YouTube and Netflix in the browser, PotPlayer, mpv, MPC-HC, Stremio, Media Player: play, jump back and
+  forward, seek, plus the player's own keys for full screen, subtitles, audio track and speed.
+- **Several players at once?** Tap the one the buttons should control.
+- **Desk apps**: decks for Windows Terminal, VS Code, Excel, eM Client, Bambu Studio, Claude, browsers and File Explorer.
+- **Jog strip** in Premiere Pro and After Effects: drag to step through frames, faster drags take bigger steps.
 - **Calls**: Teams, Zoom, Discord get a big mute button. **Elite Dangerous** gets a full cockpit companion.
 - Add your own apps and buttons in `profiles.json`.
 
@@ -80,6 +88,13 @@ land on the wrong screen, run *Calibrate the screen for pen or touch input* > *S
   e.g. to 5.1 speakers; it switches back when you're done. It stays out of the way while the PC streams with
   Apollo, Sunshine or Playnite fullscreen.
 - **Audio**: output device, volume, mute, mic mute, and **volume per app**.
+- **Controls** (button at the bottom right):
+  - **PC**: brightness per monitor (also in HDR), day and night presets, keep awake, screens off, lock, sleep,
+    screenshot, always on top, and PowerToys' colour picker if you have it.
+  - **Timer** and stopwatch; the countdown stays visible at the top.
+  - **Paste**: your own text snippets, and optionally the last texts you copied.
+  - **Home**: lights and scenes from your own Home Assistant.
+  - **Weather** and **Windows notifications**, both optional.
 - Quick launchers, screen time today, the busiest apps, an idle clock.
 
 **Well behaved**
@@ -152,19 +167,33 @@ Copy `config.example.json` to `config.json` first if you want your own settings 
 | `pingTarget` | Host for the ping / jitter / loss readout (default 1.1.1.1), plus your router. |
 | `gameFolders`, `notGames`, `callApps`, `usageIgnore` | What counts as a game, a call app, or never counts in screen time. |
 | `launchers`, `playlists` | Quick-launch buttons; TIDAL playlist tiles on the music screen. |
+| `snippets` | Texts for Controls > Paste; `{date}` and `{time}` are filled in. |
+| `clipboardHistory` | Keep the last 12 copied texts for pasting (in memory only). Off by default. |
+| `notifications` | Windows' notifications: the number at the top, the text only in the opened tab. Off by default. |
+| `weatherPlace` | Place for the weather, e.g. `"London"`. Empty: off. |
+| `homeAssistantEntities` | Which lights, switches and scenes to show, in your order. Empty: all lights and scenes. |
+
+**Home Assistant**: tray icon > *Home Assistant…*, enter its address and a long-lived access token (in Home Assistant: your
+profile > *Security*). The token is encrypted for your Windows account and never stored in config.json.
 
 ### Troubleshooting
 
 - **Temperatures show "–"**: HWiNFO isn't running or isn't reporting to Gadget (step 3 above).
 - **No FPS**: PresentMon isn't in `tools\PresentMon` (setup option, or download `PresentMon-x.y.z-x64.exe` from its releases).
+- **A monitor is missing under Brightness**: switch on DDC/CI in the monitor's own menu. Some docks and adapters block it.
 - **Panel on the wrong screen**: set `panelMonitorName`.
 - **Something odd**: `%LOCALAPPDATA%\TouchPanel\log.txt`, then [open an issue](https://github.com/mvpetev/TouchPanel/issues).
 
 ## Privacy
 
 Everything stays on your PC: screen time, game sessions and settings are files in `%LOCALAPPDATA%\TouchPanel`.
-The only network traffic is a small ping every 2 s to `pingTarget` (default Cloudflare's 1.1.1.1) and to your router,
-for the latency readout. No telemetry, no accounts, no update checks.
+As installed, the only network traffic is a small ping every 2 s to `pingTarget` (default Cloudflare's 1.1.1.1) and to your
+router, for the latency readout. No telemetry, no accounts, no update checks. Three things you can switch on yourself:
+
+- **Weather** sends the place you set to open-meteo.com every half hour.
+- **Home Assistant** talks only to the address you enter, and only while its tab is open.
+- **Copied texts** are kept in memory, never written to disk. What password managers mark as private is skipped, anything
+  that looks like a password shows as dots, and a text disappears when its app clears the clipboard.
 
 ## Credits and thanks
 
@@ -182,11 +211,14 @@ from their publishers, under their own licences.
 | [**Steam**](https://store.steampowered.com/) (Valve) | Game art and playtime, read from your own Steam installation. |
 | [**Elite Dangerous**](https://www.elitedangerous.com/) (Frontier Developments) | The companion screen reads the game's journal, status files and key bindings. |
 | [**Apollo**](https://github.com/ClassicOldSong/Apollo), [**Sunshine**](https://github.com/LizardByte/Sunshine), [**Playnite**](https://playnite.link/) | Detected so gaming mode stays out of the way while you stream. |
+| [**Open-Meteo**](https://open-meteo.com/) | Weather data (CC BY 4.0) and place search (based on GeoNames), if you switch weather on. |
+| [**Home Assistant**](https://www.home-assistant.io/) | Lights and scenes, over your own installation's API. |
+| [**Microsoft PowerToys**](https://github.com/microsoft/PowerToys) | Colour picker and always on top, if it's running. |
 | Bahnschrift, Segoe UI Variable, Consolas (Microsoft) | Interface fonts, part of Windows (not distributed). |
 
-Adobe, Photoshop, Illustrator, Premiere Pro, After Effects, Lightroom, Steam, Elite Dangerous, Destiny, AMD Radeon,
-Spotify, TIDAL, Discord and other names are trademarks of their owners. TouchPanel is an independent project and is not
-affiliated with or endorsed by any of them.
+YouTube, Netflix, Stremio, PotPlayer, Excel, Bambu Studio, eM Client, Claude, Adobe, Photoshop, Illustrator, Premiere
+Pro, After Effects, Lightroom, Steam, Elite Dangerous, Destiny, AMD Radeon, Spotify, TIDAL, Discord and other names are
+trademarks of their owners. TouchPanel is an independent project and is not affiliated with or endorsed by any of them.
 
 ## Licence
 
