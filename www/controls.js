@@ -183,11 +183,18 @@ function renderNotifs(n) {
     const r = make('div', 'item-row'), t = make('div', 'item nt'), x = make('button', 'x', '✕'); x.setAttribute('aria-label', 'Dismiss');
     const h = make('div', 'nt-h'); h.append(make('span', 'label', i.app), make('small', '', i.at));
     t.append(h, make('b', '', i.title), make('span', '', i.text));
-    x.addEventListener('click', () => { r.remove(); ctl('notifDismiss', { id: i.id }); }); r.append(t, x); box.appendChild(r);
+    x.addEventListener('click', () => { r.remove(); ctl('notifDismiss', { id: i.id }); if (!box.querySelector('.item-row')) closeControls(); }); r.dataset.id = i.id; r.append(t, x); box.appendChild(r);
   }
   $('ntClear').disabled = !n.items.length;
 }
-holdable($('ntClear'), () => { ctl('notifClear'); toast('Notifications cleared in Windows too'); }, () => toast('Hold to clear them all, in Windows too', true));
+$('ntClear').addEventListener('click', () => { $('ntClear').disabled = true; ctl('notifClear', { ids: [...document.querySelectorAll('#ntList .item-row')].map(r => +r.dataset.id) }); });
+// The app's answer, after it has looked whether Windows really removed them.
+function notifsCleared(left) {
+  $('ntClear').disabled = false;
+  if (left) { toast(`Windows kept ${left} of them`, true); return; }
+  if (openTab === 'notif') closeControls();
+  toast('Notifications cleared');
+}
 
 // ---------- video ----------
 let builtVideo = null, vSeeking = false, vHold = null;

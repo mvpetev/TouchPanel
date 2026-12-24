@@ -114,8 +114,15 @@ sealed partial class PanelForm
             case "homeSetup": home.ShowSettings(); break;
 
             case "notifDismiss": notifications.Dismiss(r.GetProperty("id").GetUInt32()); break;
-            case "notifClear": notifications.ClearAll(); break;
+            case "notifClear": _ = ClearNotifications(r.GetProperty("ids").EnumerateArray().Select(x => x.GetUInt32()).ToHashSet()); break;
         }
+    }
+
+    async Task ClearNotifications(HashSet<uint> ids)
+    {
+        int left = await notifications.Clear(ids);
+        if (left > 0) Program.Log($"notifications: {left} of {ids.Count} not cleared");
+        Post(new { t = "notifCleared", left });
     }
 
     /// <summary>Video screen: through Windows' media controls where the player offers them, else with the player's own

@@ -129,6 +129,8 @@ sealed partial class PanelForm : Form
         }
     }
 
+    protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Native.StayDuringPeek(Handle); }
+
     protected override void WndProc(ref Message m)
     {
         if (m.Msg == 0x031D) After(150, () => clips?.Changed());               // WM_CLIPBOARDUPDATE; the copying app is done by then

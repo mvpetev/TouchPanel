@@ -103,6 +103,10 @@ static class Native
         return ShellExecuteExW(ref info);
     }
 
+    /// <summary>Hovering a taskbar preview turns every other window to glass ("Peek"); this window stays as it is.</summary>
+    public static void StayDuringPeek(IntPtr h) { int on = 1; DwmSetWindowAttribute(h, 12 /* DWMWA_EXCLUDED_FROM_PEEK */, ref on, sizeof(int)); }
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attribute, ref int value, int size);
+
     // ---------- HDR: brightness of normal (SDR) content ----------
     // Monitors ignore their own brightness setting while they show HDR. Windows then has its own level, the "SDR content
     // brightness" slider: 0-100 there is 80-480 nits. Reading it is documented; setting it isn't (type 0xFFFFFFEE), but it

@@ -194,6 +194,7 @@ if (host) host.addEventListener('message', e => {
     buildLaunchers(); buildElite(); buildPlaylists(); builtDeck = null;
   } else if (m.t === 'thumb') { if (m.key) thumbs[m.key] = m.data; }
   else if (m.t === 'history') { recent = m.items || []; renderRecent(); }
+  else if (m.t === 'notifCleared') notifsCleared(m.left);
   else if (m.t === 'open') {
     for (const id of ['healthSheet', 'mixSheet', 'sheet', 'ctlSheet']) $(id).hidden = true;     // one pop-up at a time
     const b = { health: 'healthChip', mixer: 'mixBtn' }[m.sheet]; if (b) $(b).click(); else if (m.sheet) openControls(m.sheet); else closeControls();

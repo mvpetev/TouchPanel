@@ -51,16 +51,36 @@ sealed class Notifications
 
     public void Dismiss(uint id)
     {
-        try { UserNotificationListener.Current.RemoveNotification(id); } catch { }
+        Remove(id);
         items = items.Where(i => i.Id != id).ToList();
     }
 
-    public void ClearAll() { try { UserNotificationListener.Current.ClearNotifications(); } catch { } items = new(); }
+    static void Remove(uint id)
+    {
+        try { UserNotificationListener.Current.RemoveNotification(id); }
+        catch (Exception e) { Program.Log("notifications: one could not be removed (" + e.GetType().Name + ")"); }
+    }
+
+    /// <summary>Removes these, in Windows too, and looks again. Returns how many Windows still has. One by one and only
+    /// what the panel listed, so one that arrives in the meantime isn't lost unread.</summary>
+    public async Task<int> Clear(HashSet<uint> ids)
+    {
+        foreach (uint id in ids) Remove(id);
+        int left = ids.Count;
+        for (int i = 0; i < 6 && left > 0; i++)
+        {
+            await Task.Delay(200);
+            while (busy) await Task.Delay(50);             // a look that began before the removal still lists them
+            await Refresh();
+            left = problem != null ? ids.Count : items.Count(n => ids.Contains(n.Id));
+        }
+        return left;
+    }
 
     public object State() => new
     {
         problem,
-        items = items.Take(30).Select(i => new
+        items = items.Select(i => new
         {
             id = i.Id, app = i.App, title = i.Title, text = i.Text.Length > 220 ? i.Text[..220] + "…" : i.Text,
             at = i.At.LocalDateTime.Date == DateTime.Today ? i.At.LocalDateTime.ToString("HH:mm") : i.At.LocalDateTime.ToString("ddd HH:mm", System.Globalization.CultureInfo.InvariantCulture),
