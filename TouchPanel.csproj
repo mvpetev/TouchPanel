@@ -11,7 +11,7 @@
     <RootNamespace>TouchPanel</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationIcon>assets\TouchPanel.ico</ApplicationIcon>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Product>TouchPanel</Product>
     <Description>A context-aware dashboard and control deck for a secondary touchscreen on Windows.</Description>
     <Copyright>Copyright (c) 2026 Mihail Petev. PolyForm Noncommercial License 1.0.0.</Copyright>

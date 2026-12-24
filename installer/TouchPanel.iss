@@ -1,13 +1,13 @@
 ; TouchPanel installer (Inno Setup 6, https://jrsoftware.org/isinfo.php).
 ; Build: dotnet publish TouchPanel.csproj -p:PublishProfile=win-x64
-;        ISCC.exe /DAppVersion=1.1.0 installer\TouchPanel.iss        -> dist\TouchPanel-Setup-1.1.0.exe
+;        ISCC.exe /DAppVersion=1.2.0 installer\TouchPanel.iss        -> dist\TouchPanel-Setup-1.2.0.exe
 ;
 ; Installs the self-contained TouchPanel.exe (no .NET needed), then runs scripts\Setup-Extras.ps1 for the free tools
 ; picked in the wizard: HWiNFO (winget) and Intel PresentMon (GitHub), each from its own publisher, and the WebView2
 ; Runtime only if it is missing. Settings end up in %LOCALAPPDATA%\TouchPanel and survive updates.
 
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "1.2.0"
 #endif
 #define AppName "TouchPanel"
 #define AppExe "TouchPanel.exe"
